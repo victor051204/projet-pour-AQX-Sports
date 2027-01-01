@@ -1,0 +1,290 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern,microtype}
+\usepackage[margin=2.6cm]{geometry}
+\usepackage{amsmath,booktabs,tabularx,array,caption}
+\usepackage[round,authoryear]{natbib}
+\usepackage{pgfplots}
+\usepgfplotslibrary{groupplots,fillbetween}
+\pgfplotsset{compat=1.17}
+\usepackage{xurl}
+\usepackage[hidelinks]{hyperref}
+\usepackage{doi}
+\captionsetup{font=small,labelfont=bf}
+\input{generated}
+\newcommand{\authorname}{victor051204} % replace with your full name if you want it to be public
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\title{What Should Go on the Bar Next?\\[4pt]\large Estimating the cost of heavier attempts in powerlifting}
+\author{\authorname\\\small AQX Sports Analytics Data Bowl 5.0}
+\date{January 2027}
+\hypersetup{pdftitle={What Should Go on the Bar Next?},pdfauthor={\authorname}}
+
+\emergencystretch=2em
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent Powerlifters choose the weight of each attempt within one minute. We build a browser tool that gives the chance of making each possible weight and the call worth the most kilos on average. Past results alone mislead: lifters who add more weight succeed almost as often as those who add less, because they add more on good days. Using 6.2 million attempts by 391,000 lifters, we estimate the cost of extra weight from the pull of round numbers, comparing each lifter with themselves. Our best estimate is that 1\% more weight on a third attempt costs 5.4 to 7.0 percentage points of success, against 0.7 to 2.2 in raw comparisons. The method fails \nbeforefail{} of \nbefore{} checks on results decided before the attempt, so we report a wide range whose low end is close to the raw figures. On 721,603 attempts from 2026 that were not used for fitting, predicted and actual success rates agree within about 1.6 points across tenths of each lift. Under the model, calls slightly heavier than those made in 2026 would add 1.1\,kg per third squat, 0.2\,kg per bench press and 0.8\,kg per deadlift, at the price of more misses. These gains are estimates and have not been tested at a meet.
+\end{abstract}
+
+\section{Introduction}
+
+In powerlifting, a lifter has three attempts at each of the squat, bench press and deadlift, and the best successful attempt at each lift counts towards the total. The next weight must be submitted within one minute of the previous attempt, and in general weights are multiples of 2.5\,kg that rise by at least 2.5\,kg \citep{ipf2026}. A weight that is too heavy wastes the attempt. One that is too light leaves kilos unused.
+
+The choice is hard to get right. In meets from 2015 to 2026, 35\% of third squats, 52\% of third bench presses and 39\% of third deadlifts were missed. Small margins also matter: among 917,760 results below first place, 20\% finished within 5\,kg of the place above.
+
+This paper explains how the tool was built and why each choice was made. It makes three contributions: an estimate of the cost of extra weight that accounts for lifters going heavy on good days; a prediction model tested on a later year; and a decision tool that shows its own uncertainty.\footnote{Tool: \url{https://victor051204.github.io/projet-pour-AQX-Sports/}. Code: \url{https://github.com/victor051204/projet-pour-AQX-Sports}.}
+
+\section{Related work}
+
+\paragraph{Attempt selection.} Lifters who made all nine attempts at world championships typically opened at about 91\% of their third attempt, then added about 5\% and 3\% \citep{travis2021}. In Australian meets, winners made their third squat slightly more often than other lifters, about 68\% against 64\% \citep{howells2022}. At world championships, making eight or nine of nine attempts went with higher odds of winning \citep{vandenhoek2023}. These studies describe what successful lifters do. They do not show what would happen if the same lifter called a different weight.
+
+\paragraph{Predicting success.} \citet{darragh2026} model success from the size of the jump in 93,333 lifters. They find that moderate jumps go with \emph{better} male squat and deadlift success. We find a similar pattern in raw data (Figure~\ref{fig:trap}) and argue that it should not be read as advice.
+
+\paragraph{Causal evidence.} \citet{genakos2012} use weightlifting because announced weights reveal the risk an athlete intends to take, separately from the result. They find that risk taking depends on interim rank. The closest study to ours is \citet{nishihata2026}, who use pressure from rivals as an instrument for bench press weight. In their third-attempt model the coefficient on weight, measured in kilos relative to the lifter's personal best, is $-0.001$ per kilo, a much smaller effect than ours. The two designs differ in the instrument, in the scale of the weight variable and in our comparison of each lifter with themselves. We have not reconciled the results, and this gap is a further reason for caution.
+
+\section{Data}
+
+We use the public-domain OpenPowerlifting database \citep{opl}. We keep sanctioned full meets since 2015 in raw, wraps and single-ply equipment. This gives 6.2 million second and third attempts by 391,000 lifters.
+
+Two choices limit false precision. First, every input must be known when the weight is called: personal records use strictly earlier dates, and same-day inputs use only finished lifts. Automated tests check this, because such leaks make a model look better than it is. Second, a lifter entered in several divisions of a meet is counted once. No lifter names are published.
+
+\section{Methods}
+
+Table~\ref{tab:choices} summarises the main choices and the alternatives we rejected.
+
+\subsection{The problem with raw comparisons}
+
+A lifter who feels strong adds more weight and is also more likely to succeed. Form on the day is not recorded, so a comparison of large and small jumps mixes the cost of weight with the effect of form. Figure~\ref{fig:trap} shows the result: in 2026, squatters who added 8 to 10\% succeeded about as often as those who added 3 to 4\%. The same problem appears after a miss. On the bench press, lifters who added weight after a missed second attempt made the third 47\% of the time, against 35\% for those who repeated the weight.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{groupplot}[group style={group size=3 by 1,horizontal sep=0.9cm,yticklabels at=edge left},
+ width=0.355\textwidth,height=5.3cm,xmin=0,xmax=12,ymin=25,ymax=90,xtick={0,4,8,12},
+ xlabel={Weight added (\%)},tick label style={font=\footnotesize},label style={font=\small},title style={font=\small},
+ axis lines=left,ymajorgrids,grid style={black!12}]
+\nextgroupplot[title=Squat,ylabel={Attempts made (\%)},legend to name=trapleg,legend columns=3,legend style={draw=none,font=\small,/tikz/every even column/.append style={column sep=8pt}}]
+\addplot[name path=a,draw=none,forget plot] coordinates {\movedSquatlow};
+\addplot[name path=b,draw=none,forget plot] coordinates {\movedSquathigh};
+\addplot[only marks,mark=*,mark size=1.6pt] coordinates {\obsSquat};\addlegendentry{Raw records}
+\addplot[thick,blue!60!black] coordinates {\movedSquatcentral};\addlegendentry{Same lifters, other weight}
+\addplot[blue!60!black,opacity=0.18] fill between[of=a and b];\addlegendentry{Range}
+\nextgroupplot[title=Bench press]
+\addplot[name path=a,draw=none] coordinates {\movedBenchlow};
+\addplot[name path=b,draw=none] coordinates {\movedBenchhigh};
+\addplot[only marks,mark=*,mark size=1.6pt] coordinates {\obsBench};
+\addplot[thick,blue!60!black] coordinates {\movedBenchcentral};
+\addplot[blue!60!black,opacity=0.18] fill between[of=a and b];
+\nextgroupplot[title=Deadlift]
+\addplot[name path=a,draw=none] coordinates {\movedDeadliftlow};
+\addplot[name path=b,draw=none] coordinates {\movedDeadlifthigh};
+\addplot[only marks,mark=*,mark size=1.6pt] coordinates {\obsDeadlift};
+\addplot[thick,blue!60!black] coordinates {\movedDeadliftcentral};
+\addplot[blue!60!black,opacity=0.18] fill between[of=a and b];
+\end{groupplot}
+\end{tikzpicture}
+
+\ref{trapleg}
+\caption{Third attempts after a made second, 2026. Dots show the success rate of lifters grouped by the jump they chose. The line shows the estimated success rate if the same lifters had called a little less or more, centred on the median jump.}
+\label{fig:trap}
+\end{figure}
+
+\subsection{Round numbers as an instrument}
+
+People treat round numbers as goals. Batting averages cluster just above .300 and students retake the SAT more often after scoring just below a round number \citep{pope2011}; marathon finishing times bunch at round times \citep{allen2017}. Lifters do the same: after 197.5\,kg, 200\,kg is attractive; after 202.5\,kg it is no longer a target. The position of the last weight between round numbers therefore shifts the next call for a reason that has little to do with form.
+
+We use this shift as an instrument \citep{angrist1996}. For lifter $i$ at meet $t$,
+\begin{equation}
+ \text{made}_{it} = \alpha_i + \beta\, j_{it} + X_{it}'\gamma + \varepsilon_{it},
+ \qquad j_{it} = 100\,\ln\!\left(w_{it}/w^{\text{last}}_{it}\right),
+\end{equation}
+where $j$ is the jump in percent. Indicators for the position of $w^{\text{last}}$ within each 50\,kg interval are the instruments for $j$. We estimate the equation by two-stage least squares on 2015--2024, separately for each lift and attempt, after a made attempt.
+
+\begin{itemize}
+\item \textbf{Lifter effects $\alpha_i$} remove lasting differences between lifters, such as ability or boldness. A first version that pooled all lifters failed our checks.
+\item \textbf{Controls $X$} are smooth functions of the last weight, opener, personal record, bodyweight and age, plus sex, equipment, experience, year, and form on the day's earlier lifts. They matter because the instrument is built from the last weight itself.
+\item \textbf{Standard errors} are clustered by lifter, since the same person appears many times \citep{cameron2015}.
+\item \textbf{Percent rather than kilos}, because 5\,kg is a small step at 250\,kg and a large one at 60\,kg.
+\end{itemize}
+
+The estimate describes the lifters whose call is moved by round numbers, not necessarily everyone \citep{angrist1996}. First-stage $F$ statistics run from 70 to 152. They are not adjusted for clustering. Even with one instrument, a standard 5\% test needs $F$ above 104.7 to be exact \citep{lee2022}, which is one more reason to report a range rather than a significance test.
+
+\subsection{Checking the instrument and setting the range}
+\label{sec:range}
+
+The instrument is valid only if the position of the last weight affects success through the next call alone. We test this with negative controls \citep{lipsitch2010}: the instrument cannot change a result that was decided before the call, so any effect on such a result reveals bias. \nbeforefail{} of \nbefore{} such checks fail (Table~\ref{tab:placebo}). None of \nafter{} checks on results decided afterwards does.
+
+We do not discard the instrument, but we do not treat it as clean either. In the spirit of \citet{conley2012}, who allow an instrument to be only approximately valid, we widen the range as follows:
+\begin{itemize}
+\item \textbf{low cost:} the best estimate minus the largest placebo effect of the same sign, minus 1.96 standard errors of that difference, but never below the raw estimate;
+\item \textbf{high cost:} the larger of the pooled estimate and the 95\% limit of the best estimate.
+\end{itemize}
+This rule is ours and is simpler than their methods. Every failed check has the same sign as the main effect, so the bias probably \emph{exaggerates} the cost of weight.
+
+\begin{table}[t]
+\centering\small
+\caption{Negative controls: apparent effect of a 1\% heavier call on results already decided, in percentage points (standard error). A valid instrument would give zero.}
+\label{tab:placebo}
+\begin{tabular}{llccccc}
+\toprule
+Attempt & Lift & Opener & Squat 2 & Squat 3 & Bench 2 & Bench 3\\
+\midrule
+\placeborows
+\bottomrule
+\multicolumn{7}{l}{\footnotesize * Differs from zero at the 5\% level. Second squats have no earlier result to check.}
+\end{tabular}
+\end{table}
+
+\subsection{Predicting success}
+
+For each lift, attempt and last result (12 cases) we fit a probit model of success. Inputs are relative strength, bodyweight, the last weight compared with the personal record and with the opener, the jump, sex, equipment, and whether it is a first meet. Continuous inputs enter as piecewise linear functions. The model is fitted on 2015--2025 and tested on 2026, because a split by date is closest to real use.
+
+We compare it with two simple rules and with boosted trees \citep{ke2017} that see more inputs. We report the log loss and the Brier score, which reward honest probabilities \citep{gneiting2007}, and check calibration, because a user acts on the stated probability itself \citep{vancalster2019}.
+
+\subsection{From prediction to decision}
+
+A model that predicts well need not give the right answer to ``what if?'' \citep{shmueli2010}. We therefore keep the two apart. The prediction model supplies the chance at the planned call $w_0$, and the causal estimate supplies how that chance changes:
+\begin{equation}
+ P(w) = \Phi\!\left(\Phi^{-1}\!\left(P(w_0)\right) - b\,[\,j(w) - j(w_0)\,]\right),
+\end{equation}
+where $b$ is the cost of 1\% converted to the probit scale. The planned call matters because it carries what the lifter and coach can see and we cannot. If none is entered, the tool uses the usual call for a lifter in that position.
+
+On a third attempt after a good lift, the tool suggests the weight that maximises $P(w)\,(w - w^{\text{last}})$, the average kilos gained. On a second attempt it also looks ahead to the third. If there is no good lift yet, the whole total is counted as at stake. If the user enters a weight needed to win, that weight is shown first on a third attempt, since rank can matter more than kilos \citep{genakos2012}.
+
+The suggestion never moves more than 2.5\%, or one 2.5\,kg step, from the planned call. This limit is a judgement: the further the call moves, the more the answer depends on the estimated cost and the less on observed attempts.
+
+\subsection{Training tab}
+
+A second tab suggests the next training set for 27 exercises. Competition records say nothing about sets of several repetitions, so it relies on published work. The best estimate uses the meta-regression of \citet{nuzzo2024}, which covers 269 studies with measured maxima and has separate curves for the bench press and leg press. The range adds variation between people and the formula of \citet{marzagao2026}, a preprint based on 303,494 logged sets without measured maxima. When the user reports repetitions left in reserve, the range allows an error of one repetition, in line with evidence that people underestimate this number by about one \citep{halperin2022}. We have not validated this tab.
+
+\begin{table}[t]
+\centering\small
+\caption{Main design choices.}
+\label{tab:choices}
+\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.3cm}>{\raggedright\arraybackslash}p{3.4cm}L@{}}
+\toprule
+Choice & Alternative & Reason\\
+\midrule
+Round-number instrument & Raw success by jump size & Lifters add more on good days; round numbers act as goals \citep{pope2011,allen2017}\\
+Same lifter over time & Pooling all lifters & Removes lasting differences; the pooled version failed our checks\\
+Negative controls and a wide range & One estimate with a $p$-value & The checks reveal bias \citep{lipsitch2010}; the instrument is only approximately valid \citep{conley2012}\\
+Separate prediction and causal steps & One model for both & Predicting and explaining are different aims \citep{shmueli2010}\\
+Probit model & Boosted trees \citep{ke2017} & Slightly less accurate, but its jump effect can be replaced by the causal one; small enough for a browser\\
+Test on a later year & Random split & Closest to real use\\
+Calibration and proper scores & Accuracy alone & Users act on the probability \citep{gneiting2007,vancalster2019}\\
+Average kilos, or the weight to win & Success rate & Always choosing the safest call leaves kilos unused\\
+Limit of 2.5\% or one step & Unrestricted optimum & Keeps advice near observed calls (our judgement)\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Results}
+
+\subsection{The cost of extra weight}
+
+Table~\ref{tab:cost} gives the estimates. On third attempts, 1\% more weight costs 5.4 points of success on the squat, 7.0 on the bench press and 5.8 on the deadlift, about three to eight times the raw figures. In 2025--2026 the estimates have the same sign in all six cases, although the one for second bench presses is not significant on its own.
+
+The ranges are wide. At the low end they reach the raw figures or come close to them, so we cannot rule out that bias explains most of the difference.
+
+\begin{table}[t]
+\centering\small
+\caption{Percentage points of success lost per 1\% of extra weight, after a made attempt. Standard errors in parentheses.}
+\label{tab:cost}
+\begin{tabular}{llcccccc}
+\toprule
+& & & \multicolumn{4}{c}{2015--2024} & 2025--2026\\
+\cmidrule(lr){4-7}\cmidrule(l){8-8}
+Attempt & Lift & Raw & Best estimate & Range & $F$ & $n$ & Best estimate\\
+\midrule
+\costrows
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Accuracy of the predictions}
+
+On 721,603 attempts by 87,065 lifters in 2026, the model beats both simple rules (Table~\ref{tab:score}). Boosted trees do slightly better, but they learn the raw relation between jump and success and so cannot be used for the decision. Across tenths of each lift's attempts, predicted and actual rates differ by at most about 1.6 points (Figure~\ref{fig:cal}).
+
+The fit is uneven. Predictions are about 2 points too high for lifters in their 50s and 60s, and 4 points too high from age 70. After a miss, errors reach 5 points in some groups. Among federations with at least 4,000 attempts, 21\% of attempts are in one where the average error exceeds 3 points.
+
+\begin{table}[t]
+\centering\small
+\caption{Prediction of 721,603 attempts in 2026. Lower log loss and Brier scores are better; a higher AUC is better.}
+\label{tab:score}
+\begin{tabular}{lccc}
+\toprule
+Method & Log loss & Brier score & AUC\\
+\midrule
+\scorerows
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=7.6cm,height=6.6cm,xmin=30,xmax=100,ymin=30,ymax=100,xlabel={Predicted (\%)},ylabel={Made (\%)},
+ axis lines=left,tick label style={font=\footnotesize},label style={font=\small},legend pos=south east,legend style={draw=none,font=\small},legend cell align=left]
+\addplot[dashed,black!50,forget plot] coordinates {(30,30) (100,100)};
+\addplot[only marks,mark=*,mark size=1.8pt,blue!60!black] coordinates {\calSquat};\addlegendentry{Squat}
+\addplot[only marks,mark=square*,mark size=1.6pt,orange!80!black] coordinates {\calBench};\addlegendentry{Bench press}
+\addplot[only marks,mark=triangle*,mark size=2.2pt,teal!80!black] coordinates {\calDeadlift};\addlegendentry{Deadlift}
+\end{axis}
+\end{tikzpicture}
+\caption{Calibration in 2026. Each point is a tenth of one lift's attempts.}
+\label{fig:cal}
+\end{figure}
+
+\subsection{What the calls are worth}
+
+We replay third attempts from 2026 that followed a made second (Table~\ref{tab:policy}). Under the best estimate, the tool's calls are worth 1.1\,kg more per squat, 0.2\,kg more per bench press and 0.8\,kg more per deadlift than the calls made. They are also missed more often.
+
+A much simpler rule does nearly as well on two lifts: adding 2.5\,kg to the planned call captures about three quarters of the gain on the squat and deadlift, and about a third on the bench press.
+
+The direction of the advice is less fragile than its size. Going heavier would stop paying only if 1\% cost about 10 to 11 points, more than the top of any range in Table~\ref{tab:cost}. Professional decisions that depart from what would maximise success have been reported elsewhere, for example on fourth down in American football \citep{romer2006}. Here, however, caution may be reasonable, since average kilos ignore placing, fatigue and injury.
+
+\begin{table}[t]
+\centering\small
+\caption{Estimated kilos gained on a third attempt after a made second, 2026. A miss counts as zero. ``Range'' applies the range of costs to the tool's calls.}
+\label{tab:policy}
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{lccccccc}
+\toprule
+& Lifters' & Last & Their call & & & Made (\%), & Break-even\\
+Lift & calls & $+2.5\%$ & $+2.5$\,kg & Tool & Range & lifters to tool & cost\\
+\midrule
+\policyrows
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Discussion}
+
+Past results make heavy calls look almost free. Comparing each lifter with themselves suggests that they are not, yet also that many third squats and deadlifts could be slightly heavier if the aim is kilos on average. The practical message is modest: when a second attempt is made and the plan is not set by placing, one more 2.5\,kg step is often worth considering on the squat and deadlift, and less often on the bench press.
+
+\paragraph{Limitations.}
+\begin{itemize}
+\item \textbf{The instrument is imperfect.} Most checks on earlier results fail. The range reflects this, but rests on our own rule and on the assumption that the checks capture the worst bias.
+\item \textbf{Gains are not observed.} Nobody saw the lifts that were not called, and the gains come from the same model that chooses the calls.
+\item \textbf{Calibration covers chosen weights only.} It cannot verify the chance of a weight that the lifter did not call.
+\item \textbf{After a miss, the cost is borrowed.} Most lifters repeat the weight, so the instrument is uninformative, and we use the cost measured after a made attempt.
+\item \textbf{Key information is missing.} Bar speed, pain, technique and the reason for a miss are not recorded.
+\item \textbf{The analysis was not registered in advance.} The design was revised after the pooled version failed its checks.
+\end{itemize}
+
+\paragraph{Next steps.} The most useful next step is a small trial in which coaches write down their call before seeing the tool's. This would measure how often advice changes a call, and whether the stated odds hold for calls that were changed.
+
+\section{Conclusion}
+
+We built a tool that answers a one-minute question with a probability, a range and a suggested weight. Its main lesson is about the data: a model that only predicts past attempts would tell lifters that weight is nearly free. The size of the true cost remains uncertain, and the tool shows that uncertainty rather than hiding it.
+
+\section*{Data and code availability}
+
+This paper uses data from the OpenPowerlifting project, \url{https://www.openpowerlifting.org}. A copy of the data can be downloaded at \url{https://gitlab.com/openpowerlifting/opl-data}. All code, tests and results are in the project repository. The tables and figures are generated from its results file.
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+\end{document}

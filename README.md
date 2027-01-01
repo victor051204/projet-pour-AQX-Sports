@@ -10,6 +10,9 @@ average. If you need a specific weight to win, it gives the chance of that too.
 
 ![The tool recommending 200 kg for a third squat attempt](docs/screenshot.png)
 
+The choices and their sources are explained in the [paper](paper/paper.pdf). To
+rebuild it, run `python paper/tables.py`, then `latexmk -pdf paper.tex` in `paper/`.
+
 ## Try it
 
 **https://victor051204.github.io/projet-pour-AQX-Sports/**

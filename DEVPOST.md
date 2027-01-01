@@ -4,6 +4,7 @@
 
 Try it: https://victor051204.github.io/projet-pour-AQX-Sports/
 Code: https://github.com/victor051204/projet-pour-AQX-Sports
+Paper, with sources: `paper/paper.pdf` in the code repository
 
 ## The problem
 
