@@ -9,8 +9,8 @@ Code: https://github.com/victor051204/projet-pour-AQX-Sports
 
 A powerlifter gets three attempts per lift. After each one, the coach has about
 a minute to name the next weight. Too heavy and the attempt is lost. Too light
-and kilos stay on the floor. In 2015 to 2026 meets, 36% of third squats, 54% of
-third benches and 41% of third deadlifts were missed.
+and kilos stay on the floor. In 2015 to 2026 meets, 35% of third squats, 52% of
+third benches and 39% of third deadlifts were missed.
 
 ## What it does
 
