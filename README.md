@@ -12,8 +12,10 @@ average. If you need a specific weight to win, it gives the chance of that too.
 
 ## Try it
 
-Open `docs/index.html` in a browser. There is nothing to install, and what you
-type stays on your device.
+**https://victor051204.github.io/projet-pour-AQX-Sports/**
+
+There is nothing to install, and what you type stays on your device. You can also
+open `docs/index.html` from a copy of this repository.
 
 ## What we found
 

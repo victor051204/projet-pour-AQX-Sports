@@ -2,6 +2,9 @@
 
 *Live odds for the next powerlifting attempt.*
 
+Try it: https://victor051204.github.io/projet-pour-AQX-Sports/
+Code: https://github.com/victor051204/projet-pour-AQX-Sports
+
 ## The problem
 
 A powerlifter gets three attempts per lift. After each one, the coach has about
