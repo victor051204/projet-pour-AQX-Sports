@@ -8,70 +8,25 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23d3202e'/%3E%3Ccircle cx='16' cy='16' r='5' fill='%23fff'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Extra+Condensed:wght@700;800;900&amp;family=Sofia+Sans:wght@400;500;600;700&amp;display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header class="wrap">
-  <h1>What should go on the bar next?</h1>
-  <div class="tabs" role="tablist" aria-label="Choose a calculator">
-    <button type="button" role="tab" id="tab-competition" aria-controls="competition" aria-selected="true">Competition</button>
-    <button type="button" role="tab" id="tab-training" aria-controls="training" aria-selected="false" tabindex="-1">Training</button>
+<header class="top">
+  <div class="wrap">
+    <h1>What should go on the bar next?</h1>
+    <div class="tabs" role="tablist" aria-label="Choose a calculator">
+      <button type="button" role="tab" id="tab-competition" aria-controls="competition" aria-selected="true">Competition</button>
+      <button type="button" role="tab" id="tab-training" aria-controls="training" aria-selected="false" tabindex="-1">Training</button>
+    </div>
+    <button type="button" id="open-method" class="method-btn" aria-pressed="false">Data and method</button>
   </div>
 </header>
 
 <main>
 <div id="competition" role="tabpanel" aria-labelledby="tab-competition">
-<p class="wrap intro">Three attempts per lift, about a minute to choose each weight. Too heavy and the attempt is lost; too light and kilos stay on the floor.</p>
-<section class="wrap tool" aria-label="Attempt calculator">
-  <button type="button" class="stick" id="stick" aria-hidden="true" tabindex="-1"></button>
-  <form id="form" autocomplete="off">
-    <div class="examples"><span>Examples</span>
-      <button type="button" data-ex="0">Squat, going well</button>
-      <button type="button" data-ex="1">Bench, just missed</button>
-      <button type="button" data-ex="2">Deadlift to win</button>
-    </div>
-    <p class="sample" id="sample" hidden>This is an example lifter. Replace the numbers with yours.</p>
-    <fieldset class="seg"><legend>Lift</legend>
-      <label><input type="radio" name="lift" id="lift-s" value="Squat" checked><span>Squat</span></label>
-      <label><input type="radio" name="lift" id="lift-b" value="Bench"><span>Bench</span></label>
-      <label><input type="radio" name="lift" id="lift-d" value="Deadlift"><span>Deadlift</span></label>
-    </fieldset>
-    <fieldset class="seg"><legend>Attempt you are calling</legend>
-      <label><input type="radio" name="k" id="k2" value="2"><span>Second</span></label>
-      <label><input type="radio" name="k" id="k3" value="3" checked><span>Third</span></label>
-    </fieldset>
-    <div class="attempt">
-      <label for="w1">First attempt, kg</label>
-      <input id="w1" type="number" inputmode="decimal" min="25" max="600" step="any" value="180">
-      <fieldset class="seg lights"><legend class="sr">First attempt result</legend>
-        <label><input type="radio" name="r1" id="r1y" value="1" checked><span>Made</span></label>
-        <label><input type="radio" name="r1" id="r1n" value="0"><span>Missed</span></label>
-      </fieldset>
-    </div>
-    <div class="attempt" id="second">
-      <label for="w2">Second attempt, kg</label>
-      <input id="w2" type="number" inputmode="decimal" min="25" max="600" step="any" value="190">
-      <fieldset class="seg lights"><legend class="sr">Second attempt result</legend>
-        <label><input type="radio" name="r2" id="r2y" value="1" checked><span>Made</span></label>
-        <label><input type="radio" name="r2" id="r2n" value="0"><span>Missed</span></label>
-      </fieldset>
-    </div>
-    <div class="grid">
-      <div><label for="bw">Bodyweight, kg</label><input id="bw" type="number" inputmode="decimal" min="30" max="250" step="any" value="83"></div>
-      <div><label for="prior">Best before today, kg</label><input id="prior" type="number" inputmode="decimal" min="20" max="600" step="any" placeholder="none" value="195"></div>
-    </div>
-    <details id="more"><summary id="moresum">More details</summary>
-    <div class="grid">
-      <div><label for="sex">Division</label><select id="sex"><option value="M">Men</option><option value="F">Women</option></select></div>
-      <div><label for="equipment">Equipment</label><select id="equipment"><option value="Raw">Raw (sleeves)</option><option value="Wraps">Knee wraps</option><option value="Single-ply">Single-ply suit</option></select></div>
-      <div><label for="planned">What you were going to call, kg</label><input id="planned" type="number" inputmode="decimal" min="25" max="600" step="any" placeholder="typical"></div>
-      <div><label for="need">Weight needed to win, kg</label><input id="need" type="number" inputmode="decimal" min="25" max="600" step="any" placeholder="optional"></div>
-    </div>
-    <p class="hint">Enter the weight you would call without this tool: it says how the lifter looks today, and it moves the odds a lot. Do not type the tool's own advice back in. Left empty, it uses the usual call for a lifter in this spot.</p>
-    </details>
-  </form>
-
+<button type="button" class="stick off" id="stick" aria-hidden="true" tabindex="-1"></button>
+<section class="hero lifter-photo" aria-label="Recommended call"><div class="wrap">
   <div class="readout" id="readout">
     <p class="sr" id="say" aria-live="polite"></p>
     <p id="error" class="error" hidden></p>
@@ -79,12 +34,64 @@
       <p class="lead" id="lead"></p>
       <p class="call"><span class="kilos"><b id="call"></b> kg</span> <span class="chance"><b id="chance"></b> make it</span></p>
       <svg id="bar" role="img"></svg>
-      <p id="plates" class="plates"></p>
+      <p id="plates" class="sr"></p>
       <p id="verdict" class="verdict"></p>
       <p id="needline" class="need" hidden></p>
     </div>
   </div>
-
+</div></section>
+<section class="wrap tool" aria-label="Attempt calculator">
+  <form id="form" autocomplete="off">
+    <div class="examples"><span>Examples</span>
+      <button type="button" data-ex="0">Squat, going well</button>
+      <button type="button" data-ex="1">Bench, just missed</button>
+      <button type="button" data-ex="2">Deadlift to win</button>
+      <em id="sample" hidden>Example lifter. Type over it with yours.</em>
+    </div>
+    <div class="board">
+      <div class="cell pick">
+        <fieldset class="seg"><legend>Lift</legend>
+          <label><input type="radio" name="lift" id="lift-s" value="Squat" checked><span>Squat</span></label>
+          <label><input type="radio" name="lift" id="lift-b" value="Bench"><span>Bench</span></label>
+          <label><input type="radio" name="lift" id="lift-d" value="Deadlift"><span>Deadlift</span></label>
+        </fieldset>
+        <fieldset class="seg"><legend>Attempt to call</legend>
+          <label><input type="radio" name="k" id="k2" value="2"><span>Second</span></label>
+          <label><input type="radio" name="k" id="k3" value="3" checked><span>Third</span></label>
+        </fieldset>
+      </div>
+      <div class="cell attempt">
+        <label for="w1">1st attempt, kg</label>
+        <input id="w1" type="number" inputmode="decimal" min="25" max="600" step="any" value="180">
+        <fieldset class="seg verdicts"><legend class="sr">First attempt result</legend>
+          <label><input type="radio" name="r1" id="r1y" value="1" checked><span class="good"><i></i><i></i><i></i>Good lift</span></label>
+          <label><input type="radio" name="r1" id="r1n" value="0"><span class="bad"><i></i><i></i><i></i>No lift</span></label>
+        </fieldset>
+      </div>
+      <div class="cell attempt" id="second">
+        <label for="w2">2nd attempt, kg</label>
+        <input id="w2" type="number" inputmode="decimal" min="25" max="600" step="any" value="190">
+        <fieldset class="seg verdicts"><legend class="sr">Second attempt result</legend>
+          <label><input type="radio" name="r2" id="r2y" value="1" checked><span class="good"><i></i><i></i><i></i>Good lift</span></label>
+          <label><input type="radio" name="r2" id="r2n" value="0"><span class="bad"><i></i><i></i><i></i>No lift</span></label>
+        </fieldset>
+      </div>
+      <div class="cell next" aria-hidden="true"><span id="nextlabel"></span><b id="nextw"></b><span id="nextp"></span></div>
+    </div>
+    <div class="grid lifter">
+      <div><label for="bw">Bodyweight, kg</label><input id="bw" type="number" inputmode="decimal" min="30" max="250" step="any" value="83"></div>
+      <div><label for="prior">Best before today, kg</label><input id="prior" type="number" inputmode="decimal" min="20" max="600" step="any" placeholder="none" value="195"></div>
+    </div>
+    <details id="more"><summary id="moresum">More details</summary>
+    <div class="grid">
+      <div><label for="sex">Division</label><select id="sex"><option value="M">Men</option><option value="F">Women</option></select></div>
+      <div><label for="equipment">Equipment</label><select id="equipment"><option value="Raw">Raw (sleeves)</option><option value="Wraps">Knee wraps</option><option value="Single-ply">Single-ply suit</option></select></div>
+      <div><label for="planned">Your planned call, kg</label><input id="planned" type="number" inputmode="decimal" min="25" max="600" step="any" placeholder="typical"></div>
+      <div><label for="need">Weight needed to win, kg</label><input id="need" type="number" inputmode="decimal" min="25" max="600" step="any" placeholder="optional"></div>
+    </div>
+    <p class="hint">Enter the weight you would call without this tool: it says how the lifter looks today, and it moves the odds a lot. Do not type the tool's own advice back in. Left empty, it uses the usual call for a lifter in this spot.</p>
+    </details>
+  </form>
   <div class="detail" id="detail">
     <div>
       <h2>Odds for each weight</h2>
@@ -98,15 +105,74 @@
     </div>
   </div>
 </section>
-
-<section class="wrap">
+<section class="stakes"><div class="wrap"><div class="stakes-text">
   <h2 id="placehead"></h2>
   <p id="placetext"></p>
   <div id="place" class="bars narrow"></div>
   <p class="hint" id="placenote"></p>
-</section>
+  <p><button type="button" class="linkish" data-method>How the odds were built and tested</button></p>
+</div></div></section>
+</div>
 
-<section class="wrap">
+<div id="training" role="tabpanel" aria-labelledby="tab-training" hidden>
+<button type="button" class="stick off" id="tr-stick" aria-hidden="true" tabindex="-1"></button>
+<section class="hero dumbbell-photo" aria-label="Recommended weight"><div class="wrap">
+  <div class="readout" id="tr-readout">
+    <p class="sr" id="tr-say" aria-live="polite"></p>
+    <p id="tr-error" class="error" hidden></p>
+    <div id="tr-answer">
+      <p class="lead" id="tr-lead"></p>
+      <p class="call"><span class="kilos"><b id="tr-call"></b> kg</span> <small id="tr-lb"></small></p>
+      <p id="tr-verdict" class="verdict"></p>
+      <p id="tr-max" class="need"></p>
+    </div>
+  </div>
+</div></section>
+<section class="wrap tool" aria-label="Training calculator">
+  <form id="tr-form" autocomplete="off">
+    <div class="examples"><span>Examples</span>
+      <button type="button" data-tr="0">Overhead press</button>
+      <button type="button" data-tr="1">Lat pulldown</button>
+      <button type="button" data-tr="2">Dumbbell curl</button>
+      <em id="tr-sample" hidden>Example set. Type over it with yours.</em>
+    </div>
+    <div><label for="tr-exercise">Exercise</label><select id="tr-exercise"></select></div>
+    <div class="grid">
+      <div><label for="tr-w">Weight lifted, kg</label><input id="tr-w" type="number" inputmode="decimal" min="5" max="500" step="any"></div>
+      <div><label for="tr-reps">Reps done</label><input id="tr-reps" type="number" inputmode="numeric" min="1" max="20" step="1"></div>
+    </div>
+    <div><label for="tr-left">How many more reps could you have done?</label><select id="tr-left"><option value="0">None, I went to failure</option><option value="1">About 1</option><option value="2">About 2</option><option value="3">About 3</option><option value="4">About 4</option></select></div>
+    <div class="grid">
+      <div><label for="tr-target">Reps you want next</label><input id="tr-target" type="number" inputmode="numeric" min="1" max="20" step="1"></div>
+      <div><label for="tr-keep">Reps to keep in reserve</label><select id="tr-keep"><option value="0">None</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></div>
+    </div>
+    <div><label for="tr-step">Smallest weight step, kg</label><select id="tr-step"><option value="0.5">0.5</option><option value="1">1</option><option value="2">2</option><option value="2.5">2.5</option><option value="5">5</option><option value="10">10</option></select></div>
+    <p class="hint">Barbell: count the bar. Dumbbells: the weight of one. Machines: the weight shown, which only compares with the same machine.</p>
+  </form>
+  <div class="detail" id="tr-detail">
+    <div>
+      <h2>Weight for each number of reps</h2>
+      <div class="key"><span><i class="line blue"></i>Best estimate</span><span><i class="band"></i>Plausible range</span></div>
+      <svg id="tr-chart" class="chart tall" role="img" aria-label="Estimated weight for each number of reps"></svg>
+    </div>
+    <div>
+      <h2>Your options</h2>
+      <p class="hint" id="tr-other"></p>
+      <table id="tr-options"><thead><tr><th>Reps</th><th>Load</th><th>Best estimate</th><th>Range</th></tr></thead><tbody></tbody></table>
+      <p class="hint" id="tr-note"></p>
+    </div>
+  </div>
+  <p class="hint wide">It does not know how tired you are, and it knows nothing about pain or technique. This tab applies published studies that we have not tested ourselves. <button type="button" class="linkish" data-method="m-training">See the sources</button></p>
+</section>
+</div>
+
+<div id="method" hidden>
+<div class="wrap method-head">
+  <button type="button" class="linkish" id="close-method">Back to the calculator</button>
+  <h2 class="big" id="method-title" tabindex="-1">Data and method</h2>
+  <nav aria-label="On this page"><a href="#m-cost">Cost of extra weight</a><a href="#m-odds">Accuracy</a><a href="#m-gain">What heavier calls are worth</a><a href="#m-limits">Limits</a><a href="#m-data">Data</a><a href="#m-training">Training tab</a></nav>
+</div>
+<section class="wrap" id="m-cost">
   <h2>Past results make heavy calls look free</h2>
   <p>In the 2026 records, squatters who added 8 to 10% for their third attempt made it about as often as those who added 3 to 4%. That does not mean weight is free. Lifters add a lot on days when the last one flew up.</p>
   <p>To find the real cost, we used a habit: lifters like round numbers. Someone who made 197.5 kg is pulled to 200, someone who made 202.5 kg is not. That nudges the jump without depending much on how strong they feel. Comparing each lifter with themselves over hundreds of thousands of attempts, our best estimate is that one more percent on a third attempt costs 5 to 7 points of success, depending on the lift. The raw records suggest 1 to 2.</p>
@@ -121,8 +187,7 @@
   <div class="three" id="miss"></div>
   <p>A likelier reason is that lifters who go up missed for something they can fix, such as technique or a judging call, while those who repeat had reached their limit. The records do not say why a lift was missed, so we cannot prove it, and the tool does not treat this gap as a reason to add weight.</p>
 </section>
-
-<section class="wrap">
+<section class="wrap" id="m-odds">
   <h2>When it says 70%, about 70% of lifters make it</h2>
   <p>The model learned from 2015 to 2025, then was tested on <b id="ntest"></b> attempts by <b id="nlift"></b> lifters in 2026. Each dot groups a tenth of one lift's attempts. Dots on the dashed line mean the odds were right.</p>
   <div class="two">
@@ -140,8 +205,7 @@
   <p>This test checks the odds for the weights lifters really chose. It cannot check the odds for weights nobody called; those rest on the round-number comparison above, which gave the same direction when repeated on 2025 and 2026 alone.</p>
   <details><summary>Show the numbers</summary><div class="scroll" id="t-calib"></div></details>
 </section>
-
-<section class="wrap">
+<section class="wrap" id="m-gain">
   <h2>For more kilos on average, most squat and deadlift thirds could be a little heavier</h2>
   <p>We replayed the 2026 third attempts that followed a made second, letting the tool move each call by 2.5% at most. Kilos added to the lift, on average, with misses counted as zero:</p>
   <div class="key"><span><i class="sq grey"></i>Their call plus 2.5 kg</span><span><i class="sq orange"></i>What lifters called</span><span><i class="sq blue"></i>What the tool would call</span></div>
@@ -151,8 +215,7 @@
   <p>These are estimates from our own model. Nobody saw the lifts that were not called, and no coach has tested the tool at a meet yet. The average also ignores placing, fatigue and injury risk. If a safe lift secures the placing, take the safe lift.</p>
   <details><summary>Show the numbers</summary><div class="scroll" id="t-policy"></div></details>
 </section>
-
-<section class="wrap">
+<section class="wrap" id="m-limits">
   <h2>What it cannot tell you</h2>
   <dl>
     <div><dt>How the last lift looked</dt><dd>Bar speed, pain and nerves are not in the records. Put them in through the weight you were going to call: the tool adjusts it, and never moves it by more than 2.5% or one 2.5 kg step. A hopeful plan gives hopeful odds.</dd></div>
@@ -162,63 +225,13 @@
     <div><dt>Unusual situations</dt><dd>It covers raw, wraps and single-ply lifting with kilo plates. It gives no odds for jumps larger than 95% of those in the records.</dd></div>
   </dl>
 </section>
-
-<section class="wrap">
-  <h2>Data and method</h2>
+<section class="wrap" id="m-data">
+  <h2>Data and model</h2>
   <p>This page uses data from the <a href="https://www.openpowerlifting.org">OpenPowerlifting project</a>. You may download a copy of the data at <a href="https://gitlab.com/openpowerlifting/opl-data">gitlab.com/openpowerlifting/opl-data</a>. It is in the public domain. We used the 26 December 2026 release: 6.2 million second and third attempts since 2015 by about 391,000 lifters. No names are published here.</p>
   <p>The odds come from a probit model fitted separately for each lift, attempt and last result. The cost of extra weight comes from a within-lifter instrumental-variable estimate. The second-attempt advice looks ahead to the third, and if there is no good lift yet it counts the risk of losing the whole total. Everything runs in your browser; what you type stays on your device.</p>
-  <p><a href="https://github.com/victor051204/projet-pour-AQX-Sports">Code, tests and full results on GitHub</a></p>
+  <p><a href="https://github.com/victor051204/projet-pour-AQX-Sports">Code, tests and full results on GitHub</a>. <a href="https://github.com/victor051204/projet-pour-AQX-Sports/blob/main/paper/paper.pdf">Paper with sources (PDF)</a></p>
 </section>
-</div>
-
-<div id="training" role="tabpanel" aria-labelledby="tab-training" hidden>
-<p class="wrap intro">Enter a set you just did, on any of 27 exercises. Get the weight for your next one.</p>
-<section class="wrap tool" aria-label="Training calculator">
-  <button type="button" class="stick" id="tr-stick" aria-hidden="true" tabindex="-1"></button>
-  <form id="tr-form" autocomplete="off">
-    <div class="examples"><span>Examples</span>
-      <button type="button" data-tr="0">Overhead press</button>
-      <button type="button" data-tr="1">Lat pulldown</button>
-      <button type="button" data-tr="2">Dumbbell curl</button>
-    </div>
-    <p class="sample" id="tr-sample" hidden>This is an example set. Replace the numbers with yours.</p>
-    <div><label for="tr-exercise">Exercise</label><select id="tr-exercise"></select></div>
-    <div class="grid">
-      <div><label for="tr-w">Weight lifted, kg</label><input id="tr-w" type="number" inputmode="decimal" min="5" max="500" step="any"></div>
-      <div><label for="tr-reps">Reps done</label><input id="tr-reps" type="number" inputmode="numeric" min="1" max="20" step="1"></div>
-    </div>
-    <div><label for="tr-left">How many more reps could you have done?</label><select id="tr-left"><option value="0">None, I went to failure</option><option value="1">About 1</option><option value="2">About 2</option><option value="3">About 3</option><option value="4">About 4</option></select></div>
-    <div class="grid">
-      <div><label for="tr-target">Reps you want next</label><input id="tr-target" type="number" inputmode="numeric" min="1" max="20" step="1"></div>
-      <div><label for="tr-keep">Reps to keep in reserve</label><select id="tr-keep"><option value="0">None</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></div>
-    </div>
-    <div><label for="tr-step">Smallest weight step, kg</label><select id="tr-step"><option value="0.5">0.5</option><option value="1">1</option><option value="2">2</option><option value="2.5">2.5</option><option value="5">5</option><option value="10">10</option></select></div>
-    <p class="hint">Barbell: count the bar. Dumbbells: the weight of one. Machines: the weight shown, which only compares with the same machine.</p>
-  </form>
-  <div class="readout" id="tr-readout">
-    <p class="sr" id="tr-say" aria-live="polite"></p>
-    <p id="tr-error" class="error" hidden></p>
-    <div id="tr-answer">
-      <p class="lead" id="tr-lead"></p>
-      <p class="call"><span class="kilos"><b id="tr-call"></b> kg</span> <small id="tr-lb"></small></p>
-      <p id="tr-verdict" class="verdict"></p>
-      <p id="tr-max" class="need"></p>
-    </div>
-  </div>
-  <div class="detail" id="tr-detail">
-    <div>
-      <h2>Weight for each number of reps</h2>
-      <div class="key"><span><i class="line blue"></i>Best estimate</span><span><i class="band"></i>Plausible range</span></div>
-      <svg id="tr-chart" class="chart tall" role="img" aria-label="Estimated weight for each number of reps"></svg>
-    </div>
-    <div>
-      <h2>Your options</h2>
-      <p class="hint" id="tr-other"></p>
-      <table id="tr-options"><thead><tr><th>Reps</th><th>Load</th><th>Best estimate</th><th>Range</th></tr></thead><tbody></tbody></table>
-      <p class="hint" id="tr-note"></p>
-    </div>
-  </div>
-</section>
+<div id="m-training" class="wrap"><h2 class="big">Training tab</h2></div>
 <section class="wrap">
   <h2>Where the numbers come from</h2>
   <p>Competition records stop at three lifts, so this tab uses two published studies. We did not run our own test here, unlike in the Competition tab.</p>
@@ -245,6 +258,7 @@
 </section>
 </div>
 </main>
+<footer class="wrap"><p>Data: <a href="https://www.openpowerlifting.org">OpenPowerlifting</a>, public domain. Photos: Unsplash.</p></footer>
 <div id="tip" role="status" hidden></div>
 <script src="data.js"></script>
 <script src="engine.js"></script>

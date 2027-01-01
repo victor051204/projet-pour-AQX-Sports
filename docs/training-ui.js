@@ -69,9 +69,9 @@ chart($("tr-chart"), (W, H) => {
   const right = f.x(n.reps) > W - 150;
   return axes(f, rows.map(r => r.reps).filter(x => x === 1 || x % 5 === 0), ticks, x => x, y => `${kg(y)} kg`) +
     `<text x="${W - 20}" y="${H - 4}" text-anchor="end">Reps in the next set</text>` +
-    band(f, rows, r => r.reps, r => r.lo, r => r.hi) +
-    `<path d="${path(rows.map(r => [f.x(r.reps), f.y(r.w)]))}" fill="none" stroke="var(--blue)" stroke-width="2.5"/>` +
-    `<circle cx="${f.x(n.reps)}" cy="${f.y(n.w)}" r="7" fill="var(--blue)" stroke="var(--bg)" stroke-width="2"/>` +
+    band(f, rows, r => r.reps, r => r.lo, r => r.hi, "var(--ink)") +
+    `<path d="${path(rows.map(r => [f.x(r.reps), f.y(r.w)]))}" fill="none" stroke="var(--ink)" stroke-width="3"/>` +
+    `<circle cx="${f.x(n.reps)}" cy="${f.y(n.w)}" r="9" fill="var(--red)" stroke="var(--bg)" stroke-width="2"/>` +
     `<text class="strong" x="${f.x(n.reps) + (right ? -4 : 12)}" y="${f.y(n.hi) - 10 < 14 ? f.y(n.lo) + 20 : f.y(n.hi) - 10}" text-anchor="${right ? "end" : "start"}">${n.reps} × ${n.w.toFixed(n.w < 30 ? 1 : 0)} kg</text>` +
     rows.map(r => hit(f.x(r.reps) - step / 2, 0, step, H - 46, `${plural(r.reps)}: ${r.w.toFixed(1)} kg\nRange ${r.lo.toFixed(1)} to ${r.hi.toFixed(1)} kg`)).join("");
 });
@@ -83,21 +83,37 @@ fill(EXAMPLES[0]);
 try { const v = JSON.parse(localStorage.getItem(STORE)); if (v && ALL[v.exercise]) { fill(v); sample = v.sample !== false; } } catch { /* nothing saved */ }
 update();
 
-/* ---------- tabs ---------- */
-const TABS = ["competition", "training"];
+/* ---------- tabs, and the page behind the "Data and method" button ---------- */
+const TABS = ["competition", "training"], HASH = { competition: "", training: "#train", method: "#method" };
+let tab = "competition";
 function show(name, focus) {
+  if (name !== "method") tab = name;
+  $("method").hidden = name !== "method";
+  $("open-method").setAttribute("aria-pressed", name === "method");
   for (const t of TABS) {
     const on = t === name, b = $("tab-" + t);
-    $(t).hidden = !on; b.setAttribute("aria-selected", on); b.tabIndex = on ? 0 : -1;
+    $(t).hidden = !on; b.setAttribute("aria-selected", on); b.tabIndex = t === tab ? 0 : -1;
     if (on && focus) b.focus();
   }
 }
-const fromHash = () => show(location.hash === "#train" ? "training" : "competition");
+const go = (name, focus) => { history.pushState(null, "", HASH[name] || location.pathname + location.search); show(name, focus); };
+function method(at) {
+  go("method"); scrollTo(0, 0);
+  if (at) $(at).scrollIntoView(); else $("method-title").focus({ preventScroll: true });
+}
+function fromHash() {
+  const h = location.hash;
+  show(h === "#train" ? "training" : h === "#method" || h.startsWith("#m-") ? "method" : "competition");
+  if (h.startsWith("#m-")) document.getElementById(h.slice(1))?.scrollIntoView();
+}
 TABS.forEach((t, i) => {
-  const go = (name, focus) => { history.replaceState(null, "", name === "training" ? "#train" : location.pathname + location.search); show(name, focus); };
   $("tab-" + t).addEventListener("click", () => go(t));
   $("tab-" + t).addEventListener("keydown", e => { if (["ArrowLeft", "ArrowRight"].includes(e.key)) { e.preventDefault(); go(TABS[1 - i], true); } });
 });
-addEventListener("hashchange", fromHash);
+const back = () => { go(tab); scrollTo(0, 0); $("open-method").focus({ preventScroll: true }); };
+$("open-method").addEventListener("click", () => $("method").hidden ? method() : back());
+$("close-method").addEventListener("click", back);
+document.querySelectorAll("[data-method]").forEach(b => b.addEventListener("click", () => method(b.dataset.method)));
+addEventListener("hashchange", fromHash); addEventListener("popstate", fromHash);
 fromHash();
 }

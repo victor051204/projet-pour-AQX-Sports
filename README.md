@@ -27,6 +27,10 @@ There are two tabs:
 - **Training**: the weight for your next set on 27 exercises, and an estimate of
   your one-rep max. It applies two published studies.
 
+The **Data and method** button at the top opens the analysis, the tests and the
+limits. Photos come from Unsplash, under the
+[Unsplash licence](https://unsplash.com/license).
+
 ## What we found
 
 Based on 6.2 million second and third attempts since 2015.

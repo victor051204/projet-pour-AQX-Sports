@@ -20,7 +20,7 @@ const axes = (f, xs, ys, fx, fy = v => pc(v)) =>
   ys.map(v => `<line x1="${f.m.l}" x2="${f.W - f.m.r}" y1="${f.y(v)}" y2="${f.y(v)}" stroke="var(--rule)"/><text x="${f.m.l - 7}" y="${f.y(v) + 5}" text-anchor="end">${fy(v)}</text>`).join("") +
   xs.map(v => `<text x="${f.x(v)}" y="${f.H - f.m.b + 21}" text-anchor="middle">${fx(v)}</text>`).join("");
 const path = pts => pts.map((p, i) => (i ? "L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1)).join("");
-const band = (f, rows, x, lo, hi) => `<path d="${path([...rows.map(r => [f.x(x(r)), f.y(hi(r))]), ...rows.slice().reverse().map(r => [f.x(x(r)), f.y(lo(r))])])}Z" fill="var(--blue)" fill-opacity=".22" stroke="var(--blue)" stroke-opacity=".55"/>`;
+const band = (f, rows, x, lo, hi, c = "var(--blue)") => `<path d="${path([...rows.map(r => [f.x(x(r)), f.y(hi(r))]), ...rows.slice().reverse().map(r => [f.x(x(r)), f.y(lo(r))])])}Z" fill="${c}" fill-opacity=".22" stroke="${c}" stroke-opacity=".5"/>`;
 const hit = (x, y, w, h, t) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="transparent" data-t="${t}"/>`;
 
 window.Charts = { chart, render, frame, axes, path, band, hit, kg };
@@ -39,21 +39,20 @@ function showTip(e) {
 addEventListener("pointermove", showTip); addEventListener("pointerdown", showTip);
 addEventListener("scroll", () => { tip.hidden = true; }, { passive: true });
 
-/* ---------- barbell, loaded as it would be on the platform ---------- */
-const PLATES = [[25, "#d3202e", 100, 15], [20, "#1f5fbf", 100, 13], [15, "#f7e04b", 90, 12], [10, "#1f9a4d", 74, 11], [5, "#ffffff", 54, 9], [2.5, "#2b2b2b", 42, 8], [1.25, "#b9bec4", 34, 7]];
+/* ---------- one sleeve, as on a loading chart: [kg, colour, height, width] in competition colours ---------- */
+const PLATES = [[25, "#d3202e", 124, 25], [20, "#1f5fbf", 124, 22], [15, "#f7d417", 112, 20], [10, "#1f9a4d", 92, 19], [5, "#f4f3f0", 66, 19], [2.5, "#4b4b50", 54, 22], [1.25, "#b9bec4", 44, 22]];
 function barbell(w) {
-  let side = (w - 25) / 2; const on = [], count = [];
-  for (const p of PLATES) { let n = 0; while (side >= p[0] - 1e-6) { side -= p[0]; on.push(p); n++; } if (n) count.push(`${n} × ${p[0]}`); }
-  const mid = 300, inner = 118; let x = inner, s = "";
-  const both = (dx, width, h, fill) => [mid + dx, mid - dx - width].forEach(a => { s += `<rect x="${a}" y="${60 - h / 2}" width="${width}" height="${h}" rx="2" fill="${fill}" stroke="#191919" stroke-width="1.5"/>`; });
-  s += `<rect x="22" y="57" width="556" height="6" rx="3" fill="#6d7278"/>`;
-  both(inner - 8, 7, 20, "#6d7278");
-  for (const [, c, h, t] of on) { both(x, t, h, c); x += t + 1; }
-  both(x, 11, 22, "#8a9097");
-  const svg = $("bar"), end = Math.max(290, x + 24);
-  svg.setAttribute("viewBox", `${mid - end} 4 ${2 * end} 112`);
-  svg.setAttribute("aria-label", `Barbell loaded to ${kg(w)} kilos`);
-  svg.innerHTML = s;
+  let side = (w - 25) / 2, x = 96, s = "", said = ""; const count = [];
+  const box = (x, width, h, fill) => `<rect x="${x}" y="${66 - h / 2}" width="${width}" height="${h}" rx="2" fill="${fill}"/>`;
+  for (const [p, c, h, t] of PLATES) {
+    let n = 0; const from = x;
+    while (side >= p - 1e-6) { side -= p; n++; s += box(x, t, h, c) + `<rect x="${x + 3}" y="${66 - h / 2 + 4}" width="2" height="${h - 8}" fill="#fff" opacity=".28"/>`; x += t + 2; }
+    if (n) { count.push(`${n} × ${p}`); said += `<text x="${(from + x - 2) / 2}" y="146" text-anchor="middle">${n > 1 ? n + "×" : ""}${p}</text>`; }
+  }
+  const svg = $("bar"), end = Math.max(330, x + 50);
+  svg.setAttribute("viewBox", `0 0 ${end} 152`);
+  svg.setAttribute("aria-label", `One side of the bar at ${kg(w)} kilos`);
+  svg.innerHTML = box(0, 84, 9, "#a9adb2") + box(84, 10, 34, "#c9cdd1") + box(94, end - 94, 15, "#8d9297") + s + box(x, 17, 36, "#dfe2e5") + box(x + 17, 8, 20, "#a9adb2") + said;
   $("plates").textContent = w >= 25 ? `Each side: ${count.length ? count.join(", ") + " kg plus the collar" : "the collar only"}` : "";
 }
 
@@ -97,7 +96,7 @@ function panel(prefix) {
   let timer, talk;
   const say = t => { clearTimeout(talk); talk = setTimeout(() => { el("say").textContent = t; }, 900); };
   el("stick").addEventListener("click", () => el("readout").scrollIntoView({ block: "start" }));
-  new IntersectionObserver(([e]) => { el("stick").classList.toggle("off", e.isIntersecting || e.boundingClientRect.top < 0); }, { threshold: 0.35 }).observe(el("readout"));
+  new IntersectionObserver(([e]) => { el("stick").classList.toggle("off", e.isIntersecting || !e.boundingClientRect.height); }, { threshold: 0.2 }).observe(el("readout"));
   return {
     bad(text, empty) {
       clearTimeout(timer);
@@ -135,6 +134,7 @@ function update() {
   $("lead").textContent = win ? "To win" : nobest ? "Get a lift on the board" : "For the most kilos on average";
   $("call").textContent = kg(main.w); $("chance").textContent = pc(main.p);
   barbell(main.w);
+  $("nextlabel").textContent = `${s.k === 3 ? "3rd" : "2nd"} attempt, call`; $("nextw").textContent = kg(main.w); $("nextp").textContent = `${pc(main.p)} make it`;
   const plan = s.planned ? "your plan" : "the usual call here";
   const range = r => Math.round(100 * r.lo) === Math.round(100 * r.hi) ? "" : `Plausible range ${Math.round(100 * r.lo)} to ${pc(r.hi)}. `;
   let text = range(main);
@@ -179,9 +179,9 @@ chart($("odds"), (W, H) => {
   const c = a.main, dashed = sel => sel.length > 1 ? `<path d="${path(sel.map(r => [f.x(r.w), f.y(r.p)]))}" fill="none" stroke="var(--mute)" stroke-width="2" stroke-dasharray="4 5"/>` : "";
   const step = (W - 66) / Math.max(1, rows.length - 1), right = f.x(c.w) > W - 130;
   return axes(f, rows.filter((_, i) => i % every === 0).map(r => r.w), [0, .25, .5, .75, 1], v => kg(v)) + `<text x="${W - 20}" y="${H - 4}" text-anchor="end">Weight called, kg</text>` +
-    band(f, near, r => r.w, r => r.lo, r => r.hi) + dashed(rows.filter(r => r.w <= cut[0])) + dashed(rows.filter(r => r.w >= cut[1])) +
-    `<path d="${path(near.map(r => [f.x(r.w), f.y(r.p)]))}" fill="none" stroke="var(--blue)" stroke-width="2.5"/>` +
-    `<circle cx="${f.x(c.w)}" cy="${f.y(c.p)}" r="7" fill="var(--blue)" stroke="var(--bg)" stroke-width="2"/>` +
+    band(f, near, r => r.w, r => r.lo, r => r.hi, "var(--ink)") + dashed(rows.filter(r => r.w <= cut[0])) + dashed(rows.filter(r => r.w >= cut[1])) +
+    `<path d="${path(near.map(r => [f.x(r.w), f.y(r.p)]))}" fill="none" stroke="var(--ink)" stroke-width="3"/>` +
+    `<circle cx="${f.x(c.w)}" cy="${f.y(c.p)}" r="9" fill="var(--red)" stroke="var(--bg)" stroke-width="2"/>` +
     `<text class="strong" x="${f.x(c.w) + (right ? -12 : 12)}" y="${f.y(c.p) - 12}" text-anchor="${right ? "end" : "start"}">${kg(c.w)} kg, ${pc(c.p)}</text>` +
     rows.map(r => hit(f.x(r.w) - step / 2, 0, step, H - 48, `${kg(r.w)} kg: ${pc(r.p)}\nRange ${Math.round(100 * r.lo)} to ${pc(r.hi)}`)).join("");
 });
@@ -204,7 +204,7 @@ panels("mislead", '<svg class="chart" role="img"></svg>').forEach((d, i) => {
 const SHAPE = { Squat: "M-5 0a5 5 0 1 0 10 0a5 5 0 1 0 -10 0Z", Bench: "M-4.5 -4.5H4.5V4.5H-4.5Z", Deadlift: "M0 -6L5.8 4.5H-5.8Z" };
 const mark = (l, x, y) => `<path transform="translate(${x} ${y})" d="${SHAPE[l]}" fill="${COLOR[l]}" stroke="var(--bg)" stroke-width="1.2"/>`;
 const G = R.stakes.place;
-$("placehead").textContent = `${pc(G.within["5"])} of lifters finish within 5 kg of the next place`;
+$("placehead").textContent = "One lifter in five finishes within 5 kg of the next place";
 $("placetext").textContent = "One more made attempt, or one plate step more, can be worth a place. Share of lifters below first who finished close behind the place above:";
 $("placenote").textContent = `${G.n.toLocaleString("en-US")} results since 2015 in meets with all three lifts. A lifter entered in several divisions of a meet counts once. Of those within 5 kg, ${pc(G.near_missed)} had missed their last deadlift.`;
 const C = Object.fromEntries(R.calibration.map(c => [c.lift, c]));
@@ -226,7 +226,7 @@ panels("policy", '<div class="bars"></div>').forEach((d, i) => {
     barRow("Lifters", p.actual.model_kilos, 8, "orange", `${p.actual.model_kilos.toFixed(1)} kg`, `Made ${pc(p.actual.make)}`) +
     barRow("Tool", T.kilos.central, 8, "blue", `${T.kilos.central.toFixed(1)} kg`, `Made ${pc(T.make.central)}\nPlausible range ${T.kilos.high.toFixed(1)} to ${T.kilos.low.toFixed(1)} kg`);
 });
-$("place").innerHTML = [["2.5", "2.5 kg or less"], ["5", "5 kg or less"], ["10", "10 kg or less"]].map(([k, n]) => barRow(n, G.within[k], 1, "blue", pc(G.within[k]))).join("");
+$("place").innerHTML = [["2.5", "2.5 kg or less"], ["5", "5 kg or less"], ["10", "10 kg or less"]].map(([k, n]) => barRow(n, G.within[k], 1, "white", pc(G.within[k]))).join("");
 panels("miss", '<div class="bars"></div>').forEach((d, i) => {
   const m = R.stakes.after_miss.find(x => x.lift === LIFTS[i]), n = v => `${v.toLocaleString("en-US")} attempts`;
   d.querySelector(".bars").innerHTML = barRow("Same weight again", m.same, 1, "grey", `${pc(m.same)} made`, n(m.n_same)) + barRow("Heavier", m.heavier, 1, "orange", `${pc(m.heavier)} made`, n(m.n_heavier));
