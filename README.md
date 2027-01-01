@@ -1,1 +1,124 @@
-# projet-pour-AQX-Sports
+# What should go on the bar next?
+
+In powerlifting, a lifter gets three attempts per lift and the coach has about
+a minute to name the next weight. Too heavy and the attempt is lost. Too light
+and kilos stay on the floor.
+
+This tool takes the attempts already made and gives the chance of making each
+possible next weight, a plausible range, and the call worth the most kilos on
+average. If you need a specific weight to win, it gives the chance of that too.
+
+![The tool recommending 200 kg for a third squat attempt](docs/screenshot.png)
+
+## Try it
+
+Open `docs/index.html` in a browser. There is nothing to install, and what you
+type stays on your device.
+
+## What we found
+
+Based on 6.2 million second and third attempts since 2015.
+
+**Raw records make heavy calls look almost free.** Lifters add a lot of weight
+on days when the last lift flew up. A model trained directly on the records
+learns that habit and recommends absurd jumps.
+
+**The real cost is three to seven times higher.** Lifters are drawn to round
+numbers: someone who made 197.5 kg is pulled to 200, someone who made 202.5 is
+not. That moves the jump for a reason mostly unrelated to form. Comparing each
+lifter with themselves, on third attempts after a made second, each extra 1% of
+weight costs:
+
+| Lift | Raw records | Best estimate | Plausible range |
+|---|---|---|---|
+| Squat | 0.7 points | 5.4 points | 2.4 to 6.5 |
+| Bench | 2.2 points | 7.0 points | 4.8 to 7.0 |
+| Deadlift | 1.7 points | 5.8 points | 3.2 to 7.1 |
+
+**Most squat and deadlift third attempts could be slightly heavier.** We
+replayed the 2026 third attempts that followed a made second, moving each call
+by 2.5% at most (or one 2.5 kg step). Average kilos added, with misses counted
+as zero:
+
+| Lift | Always add 2.5% | Lifters' own calls | Tool | Success, lifters → tool |
+|---|---|---|---|---|
+| Squat | 3.3 kg | 5.7 kg | 6.7 kg | 68% → 59% |
+| Bench | 1.8 kg | 2.5 kg | 2.7 kg | 51% → 45% |
+| Deadlift | 3.5 kg | 6.2 kg | 7.0 kg | 63% → 54% |
+
+These gains are model estimates. Nobody observed the lifts that were not called.
+
+## Does it hold up?
+
+The odds were learned on 2015 to 2025 and tested on 2026: 721,603 attempts by
+87,065 lifters.
+
+| Model | Log loss (lower is better) | AUC (higher is better) |
+|---|---|---|
+| Average for that lift, attempt and last result | 0.5473 | 0.701 |
+| Size of the jump only | 0.5443 | 0.708 |
+| **This tool** | **0.5341** | **0.726** |
+| Boosted trees | 0.5287 | 0.733 |
+
+Predicted and actual success rates stay within about 1.6 points of each other
+across tenths of each lift's attempts. Boosted trees predict slightly better,
+but they learn the same trap as the raw records. We kept the simpler model
+because its answer to "what if we add 2.5 kg?" can be corrected.
+
+This test covers only the weights lifters really chose. The cost of extra
+weight was estimated on data up to 2024 and re-estimated on 2025 and 2026 alone.
+The direction was the same in all six cases (three lifts, second and third
+attempts), though the second bench attempt is not significant on its own.
+
+## Limits
+
+- **The round-number comparison is imperfect.** We checked it against 27
+  outcomes it should not affect. Our first version, which pooled all lifters,
+  failed these checks, so we switched to comparing each lifter with themselves.
+  That version still fails 10 of 27. We widened the range by the largest error
+  that could exaggerate the cost.
+- **After a miss, the cost cannot be measured**, because most lifters repeat the
+  weight. The tool borrows the cost measured after a made attempt.
+- **The tool stays close to the plan.** It never moves a call by more than 2.5%
+  or one 2.5 kg step.
+- **The records do not include** bar speed, pain, fatigue or injury. A heavier
+  call means more misses. If a safe lift secures the placing, take it.
+- It covers raw, wraps and single-ply lifting with kilo plates.
+
+## Rebuild everything
+
+You need Python 3.13, and Node.js for the tests. The data is a 172 MB download,
+and the pipeline takes about two minutes on a 4-core machine.
+
+```bash
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+mkdir -p data
+curl -L -o data/opl.zip https://openpowerlifting.gitlab.io/opl-csv/files/openpowerlifting-latest.zip
+unzip data/opl.zip -d data
+export OPENBLAS_NUM_THREADS=1
+.venv/bin/python pipeline/prepare.py   # one row per attempt
+.venv/bin/python pipeline/causal.py    # cost of extra weight, and its checks
+.venv/bin/python pipeline/model.py     # odds, and the 2026 test
+.venv/bin/python pipeline/policy.py    # replay of 2026, and the site's data
+.venv/bin/python -m pytest
+```
+
+We used the 26 December 2026 release. A later one will give slightly different
+numbers. The tests do not need the data. They check that the browser and Python
+agree, and that no attempt's result leaks into the information used to predict it.
+
+| Folder | Contents |
+|---|---|
+| `docs/` | The website, the fitted model and all results |
+| `pipeline/` | Data preparation, cost estimate, model and replay |
+| `tests/` | Tests |
+
+## Data and licence
+
+This project uses data from the OpenPowerlifting project,
+https://www.openpowerlifting.org. You may download a copy of the data at
+https://gitlab.com/openpowerlifting/opl-data. The data is in the public domain.
+No lifter names are published here.
+
+The code is under the [MIT licence](LICENSE).

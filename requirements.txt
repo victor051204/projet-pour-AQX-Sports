@@ -1,0 +1,6 @@
+lightgbm==4.7.0
+numpy==2.6.0
+polars==2.2.0
+pytest==9.2.0
+scikit-learn==1.10.0
+scipy==1.18.1
