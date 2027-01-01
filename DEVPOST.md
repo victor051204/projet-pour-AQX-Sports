@@ -20,6 +20,10 @@ Enter the attempts so far. The tool shows:
 - the chance of making every nearby weight, with a plausible range;
 - the chance of making the weight you need to win.
 
+Example: a lifter has squatted 180 and 190 kg. The usual next call is 197.5 kg,
+made 72% of the time. The tool suggests 200 kg: 65% make it, and it is worth 1.1 kg
+more on average.
+
 A second tab covers training: enter a set on any of 27 exercises and get the
 weight for the next one, with a range. It applies two published studies, which we
 have not validated ourselves.
@@ -37,30 +41,49 @@ model trained on that says weight is almost free.
 
 To find the real cost, we used the pull of round numbers. Someone who made
 197.5 kg is drawn to 200; someone who made 202.5 is not. Comparing each lifter
-with themselves, each extra 1% on a third attempt costs 5 to 7 points of success.
-The raw records suggest 1 or 2.
+with themselves, our best estimate is that each extra 1% on a third attempt costs
+5 to 7 points of success, depending on the lift. The raw records suggest 1 to 2.
+Allowing for the method's flaws and for chance, the range runs from the raw
+records up to 9 points.
+
+Other calculators show how often a weight or a jump is made. We found none that
+corrects for lifters going heavy on their good days.
 
 ## What we learned
 
-- **The odds are reliable.** On 721,603 attempts from 2026 that the model had
-  never seen, predicted and actual success rates stay within about 1.6 points.
-- **Many lifters finish too light.** After a made second attempt, a third squat
-  or deadlift could usually be a little heavier. The estimated gain is 1.1 kg per
-  squat, 0.8 kg per deadlift and 0.2 kg per bench press, in exchange for more misses.
+- **The odds match reality for the weights lifters choose.** On 721,603 attempts
+  from 2026 that the model had never seen, predicted and actual success rates stay
+  within about 1.6 points. This does not test weights nobody called.
+- **For more kilos on average, many lifters could go a little heavier.** After a
+  made second attempt, the estimated gain is 1.1 kg per squat, 0.8 kg per deadlift
+  and 0.2 kg per bench press. The price is more misses: squat success falls from
+  68% to 59%.
+- **A simple rule gets most of it.** Adding 2.5 kg to the planned call captures
+  about three quarters of the gain on squat and deadlift, but only a third on bench.
+- **The advice is robust.** It would stop paying only if 1% cost about 10 points or
+  more, above the top of our range.
 
 ## Real-world impact
 
 Coaches get a second opinion that fits inside the one-minute window. Lifters
-without a coach get one at all. The method also applies to other sports where
-people take bigger risks when they feel good.
+without a coach get one at all. It has not been tested at a meet yet: that is the
+next step, starting with a small trial with coaches.
 
 ## Limits
 
 The competition gains are estimates, since nobody observed the lifts that were not called.
-The round-number comparison is imperfect: 10 of our 27 checks still show a small
-effect where there should be none, so we show a range. The tool knows nothing
+The round-number comparison is imperfect: 12 of 15 checks on results decided
+before the attempt still show an effect where there should be none. They probably
+exaggerate the cost, so we show a wide range. The odds are slightly too high for
+lifters over 50. The tool knows nothing
 about pain, fatigue or bar speed, and it stays within 2.5% of the plan, or one
 2.5 kg step.
+
+## Data
+
+This project uses data from the OpenPowerlifting project,
+https://www.openpowerlifting.org. You may download a copy of the data at
+https://gitlab.com/openpowerlifting/opl-data.
 
 ## Built with
 

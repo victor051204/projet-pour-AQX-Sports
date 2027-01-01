@@ -32,7 +32,7 @@ Based on 6.2 million second and third attempts since 2015.
 on days when the last lift flew up. A model trained directly on the records
 learns that habit and recommends absurd jumps.
 
-**The real cost is three to seven times higher.** Lifters are drawn to round
+**The real cost is probably much higher.** Lifters are drawn to round
 numbers: someone who made 197.5 kg is pulled to 200, someone who made 202.5 is
 not. That moves the jump for a reason mostly unrelated to form. Comparing each
 lifter with themselves, on third attempts after a made second, each extra 1% of
@@ -40,22 +40,32 @@ weight costs:
 
 | Lift | Raw records | Best estimate | Plausible range |
 |---|---|---|---|
-| Squat | 0.7 points | 5.4 points | 2.4 to 6.5 |
-| Bench | 2.2 points | 7.0 points | 4.8 to 7.0 |
-| Deadlift | 1.7 points | 5.8 points | 3.2 to 7.1 |
+| Squat | 0.7 points | 5.4 points | 0.7 to 7.0 |
+| Bench | 2.2 points | 7.0 points | 2.2 to 8.8 |
+| Deadlift | 1.7 points | 5.8 points | 1.7 to 7.0 |
 
-**Most squat and deadlift third attempts could be slightly heavier.** We
+The range covers both chance and the known flaws of the method (see Limits). Its
+low end is the raw record: we cannot rule out that the flaws explain the whole
+difference.
+
+**For more kilos on average, most squat and deadlift third attempts could be
+slightly heavier.** We
 replayed the 2026 third attempts that followed a made second, moving each call
 by 2.5% at most (or one 2.5 kg step). Average kilos added, with misses counted
 as zero:
 
-| Lift | Always add 2.5% | Lifters' own calls | Tool | Success, lifters → tool |
-|---|---|---|---|---|
-| Squat | 3.3 kg | 5.7 kg | 6.7 kg | 68% → 59% |
-| Bench | 1.8 kg | 2.5 kg | 2.7 kg | 51% → 45% |
-| Deadlift | 3.5 kg | 6.2 kg | 7.0 kg | 63% → 54% |
+| Lift | Lifters' own calls | Their call + 2.5 kg | Tool | Tool, across the cost range | Success, lifters → tool |
+|---|---|---|---|---|---|
+| Squat | 5.7 kg | 6.5 kg | 6.7 kg | 6.4 to 7.7 kg | 68% → 59% |
+| Bench | 2.5 kg | 2.6 kg | 2.7 kg | 2.6 to 3.0 kg | 51% → 45% |
+| Deadlift | 6.2 kg | 6.9 kg | 7.0 kg | 6.8 to 7.9 kg | 63% → 54% |
 
-These gains are model estimates. Nobody observed the lifts that were not called.
+- **Simple advice goes a long way.** Adding 2.5 kg to the call captures about
+  three quarters of the gain on squat and deadlift, and a third on bench.
+- **The advice does not hang on our exact estimate.** It would stop paying only if
+  1% cost about 10 to 11 points, above the top of every range.
+- **These gains are model estimates.** Nobody observed the lifts that were not
+  called, and no coach has tested the tool at a meet yet.
 
 ## Does it hold up?
 
@@ -70,7 +80,7 @@ The odds were learned on 2015 to 2025 and tested on 2026: 721,603 attempts by
 | Boosted trees | 0.5287 | 0.733 |
 
 Predicted and actual success rates stay within about 1.6 points of each other
-across tenths of each lift's attempts. Boosted trees predict slightly better,
+across tenths of each lift's attempts, all situations pooled. Boosted trees predict slightly better,
 but they learn the same trap as the raw records. We kept the simpler model
 because its answer to "what if we add 2.5 kg?" can be corrected.
 
@@ -96,15 +106,23 @@ We did not validate it ourselves.
 
 The range is narrow when the next set is close to the last one and wide when it
 is not. We assume a person stays equally enduring, compared with others, from
-one set to the next. Fatigue, pain and technique are not taken into account.
+one set to the next. If not, the true range is wider, especially for the leg
+press. Fatigue, pain and technique are not taken into account.
 
 ## Limits of the Competition tab
 
-- **The round-number comparison is imperfect.** We checked it against 27
-  outcomes it should not affect. Our first version, which pooled all lifters,
-  failed these checks, so we switched to comparing each lifter with themselves.
-  That version still fails 10 of 27. We widened the range by the largest error
-  that could exaggerate the cost.
+- **The round-number comparison is imperfect.** We checked it against 15 results
+  already decided before the nudged attempt (the opener and earlier lifts), which
+  it cannot affect. 12 still show an effect. None of 12 results decided later do.
+  Our first version, which pooled all lifters, failed too, so we switched to
+  comparing each lifter with themselves. The failures all have the same sign as
+  the cost, so they probably exaggerate it. The low end of the range subtracts
+  the largest one, with its sampling error.
+- **The odds are uneven.** They run about 2 points too high for lifters in their
+  50s and 60s and 4 points past 70. After a miss, they can be off by 5 points.
+  About a fifth of attempts are in federations where they are off by more than 3.
+- **The plan moves the odds a lot**, because real plans say how a lifter looks
+  that day. Enter the call you would make without the tool, not its own advice.
 - **After a miss, the cost cannot be measured**, because most lifters repeat the
   weight. The tool borrows the cost measured after a made attempt.
 - **The tool stays close to the plan.** It never moves a call by more than 2.5%
@@ -134,7 +152,9 @@ export OPENBLAS_NUM_THREADS=1
 
 We used the 26 December 2026 release. A later one will give slightly different
 numbers. The tests do not need the data. They check that the browser and Python
-agree, and that no attempt's result leaks into the information used to predict it.
+agree, that every accepted input gets an answer, that the
+cost method recovers a known cost in simulated data, and that no attempt's result
+leaks into the information used to predict it.
 
 | Folder | Contents |
 |---|---|

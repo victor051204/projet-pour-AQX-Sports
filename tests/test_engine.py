@@ -65,3 +65,14 @@ def test_bombing_out_makes_the_call_lighter():
     base = dict(lift="Squat", k=3, sex="M", equipment="Raw", bw=83, prior=200, w1=180, last=190, madeLast=False, planned=190)
     safe, risky = js("E.advise(M,s).call", [{**base, "made1": True}, {**base, "made1": False}])
     assert risky <= safe
+
+
+def test_every_plan_the_form_accepts_gets_an_answer():
+    """Light weights: no 2.5 kg step may fall close to the plan. The tool must still answer."""
+    bad = js("""(()=>{const bad=[];for(const lift of ['Squat','Bench','Deadlift'])for(const k of [2,3])for(const made of [true,false])
+      for(let last=25;last<=120;last+=2.5)for(let up=made?0.5:0;up<=6;up+=0.5){
+        const s={lift,k,sex:'F',equipment:'Raw',bw:60,prior:null,w1:k===2?last:last-2.5,made1:k===2?made:true,last,madeLast:made,planned:last+up};
+        if(s.planned>E.grid(M,s).pop())continue;
+        try{const a=E.advise(M,s);if(!a.rows.some(r=>r.near&&r.w===a.call)||!(a.at(a.call).p>0))bad.push([lift,k,made,last,up])}catch(e){bad.push([lift,k,made,last,up,e.message])}
+      }return bad.slice(0,5)})()""", [0])[0]
+    assert bad == []

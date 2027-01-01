@@ -6,12 +6,15 @@ they tend to call 200, from 187.5 they tend to call 195. The position of the
 last weight between round numbers therefore nudges the next call. We use that
 nudge as an instrument, comparing each lifter with themselves across meets.
 
-The nudge is NOT perfectly clean. We run it against outcomes it cannot cause
-(the opener, the other two lifts that day). Most are null within lifter, some
-are not. So we report a range, not a single number:
-  high    = pooled estimate (no within-lifter comparison)
+The nudge is NOT perfectly clean. We run it against the day's other results.
+Those decided BEFORE the nudged call (opener, earlier lifts) are true placebos,
+and most of them fail. Those decided after it could in principle be affected.
+So we report a range that covers bias and sampling error, not a single number:
   central = within-lifter estimate
-  low     = central minus the largest same-sign placebo effect
+  high    = the larger of the pooled estimate and the 95% limit of central
+  low     = central minus the largest same-sign placebo effect, minus 1.96
+            standard errors of that difference (treated as independent),
+            never below the raw slope
 Output: data/causal.json. Usage: python pipeline/causal.py
 """
 import json
@@ -114,6 +117,15 @@ def tsls(y, t, x, z, c, within):
                 F=((r0 @ r0 - r1 @ r1) / z.shape[1]) / (r1 @ r1 / (len(y) - xz.shape[1])))
 
 
+def bounds(within, pooled, placebo):
+    """Points per +1% weight (negative). Placebos count whatever their p-value, if they look like the main effect."""
+    central, se = within["pp"], within["se"]
+    worst = min(placebo.values(), key=lambda v: v["pp"])
+    bias, bias_se = (worst["pp"], worst["se"]) if worst["pp"] < 0 else (0.0, 0.0)
+    low = central - bias + 1.96 * np.hypot(se, bias_se)
+    return dict(low=min(low, within["naive"]), central=central, high=min(central - 1.96 * se, pooled["pp"]))
+
+
 def job(args):
     lift, k, period = args
     d = sample(lift, k, MAIN if period == "main" else REPLICATION)
@@ -126,15 +138,16 @@ def job(args):
     out = dict(lift=lift, k=k, period=period, make=float(d["made"].mean()),
                within=tsls(num("made"), t, x, z, c, True), pooled=tsls(num("made"), t, x, z, c, False))
     if period == "main":
-        p = {n: tsls(num(n), t, x, z, c, True) for n in d.columns if n[-2:] in ("_2", "_3")}
+        # form_sq and form_be are built from the earlier lifts' results: never control for the outcome being tested
+        xp = controls(d, lift, skip + ("form_sq", "form_be"))
+        p = {n: tsls(num(n), t, xp, z, c, True) for n in d.columns if n[-2:] in ("_2", "_3")}
         if k == 3:
             p["Opener"] = tsls(num("made1"), t, controls(d, lift, ("made1",)), z, c, True)
+        for n, v in p.items():
+            v["before"] = n == "Opener" or LIFTS.index(n[:-2]) < LIFTS.index(lift)
+            v["fails"] = bool(abs(v["pp"]) > 1.96 * v["se"])
         out["placebo"] = p
-        # placebo effects that look like the main effect, whatever their p-value
-        worst = min(0.0, min(v["pp"] for v in p.values()))
-        central = out["within"]["pp"]
-        out["range"] = dict(low=min(central - worst, out["within"]["naive"]), central=central,
-                            high=min(central, out["pooled"]["pp"]))
+        out["range"] = bounds(out["within"], out["pooled"], p)
     return out
 
 
@@ -148,7 +161,7 @@ def main():
         print(f"{r['lift']:9s}k={r['k']} {r['period']:12s}within {w['pp']:6.2f}±{w['se']:.2f} F={w['F']:.0f} "
               f"n={w['n']} | pooled {q['pp']:6.2f}±{q['se']:.2f} | naive {w['naive']:5.2f}", r.get("range", ""))
         for n, v in r.get("placebo", {}).items():
-            print(f"      {n:12s}{v['pp']:6.2f}±{v['se']:.2f}{'  FAILS' if abs(v['pp']) > 1.96 * v['se'] else ''}")
+            print(f"      {n:12s}{v['pp']:6.2f}±{v['se']:.2f}{'  FAILS' if v['fails'] else ''}{'' if v['before'] else '  (after)'}")
 
 
 if __name__ == "__main__":

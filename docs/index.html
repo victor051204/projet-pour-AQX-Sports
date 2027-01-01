@@ -22,14 +22,16 @@
 
 <main>
 <div id="competition" role="tabpanel" aria-labelledby="tab-competition">
-<p class="wrap intro">In powerlifting you get three attempts per lift and about a minute to name the next weight. Too heavy and the attempt is lost; too light and kilos stay on the floor. Enter what has happened so far.</p>
+<p class="wrap intro">Three attempts per lift, about a minute to choose each weight. Too heavy and the attempt is lost; too light and kilos stay on the floor.</p>
 <section class="wrap tool" aria-label="Attempt calculator">
+  <button type="button" class="stick" id="stick" aria-hidden="true" tabindex="-1"></button>
   <form id="form" autocomplete="off">
     <div class="examples"><span>Examples</span>
       <button type="button" data-ex="0">Squat, going well</button>
       <button type="button" data-ex="1">Bench, just missed</button>
       <button type="button" data-ex="2">Deadlift to win</button>
     </div>
+    <p class="sample" id="sample" hidden>This is an example lifter. Replace the numbers with yours.</p>
     <fieldset class="seg"><legend>Lift</legend>
       <label><input type="radio" name="lift" id="lift-s" value="Squat" checked><span>Squat</span></label>
       <label><input type="radio" name="lift" id="lift-b" value="Bench"><span>Bench</span></label>
@@ -58,19 +60,24 @@
     <div class="grid">
       <div><label for="bw">Bodyweight, kg</label><input id="bw" type="number" inputmode="decimal" min="30" max="250" step="any" value="83"></div>
       <div><label for="prior">Best before today, kg</label><input id="prior" type="number" inputmode="decimal" min="20" max="600" step="any" placeholder="none" value="195"></div>
+    </div>
+    <details id="more"><summary id="moresum">More details</summary>
+    <div class="grid">
       <div><label for="sex">Division</label><select id="sex"><option value="M">Men</option><option value="F">Women</option></select></div>
       <div><label for="equipment">Equipment</label><select id="equipment"><option value="Raw">Raw (sleeves)</option><option value="Wraps">Knee wraps</option><option value="Single-ply">Single-ply suit</option></select></div>
-      <div><label for="planned">Your plan, kg</label><input id="planned" type="number" inputmode="decimal" min="25" max="600" step="any" placeholder="typical"></div>
-      <div><label for="need">Needed to win, kg</label><input id="need" type="number" inputmode="decimal" min="25" max="600" step="any" placeholder="optional"></div>
+      <div><label for="planned">What you were going to call, kg</label><input id="planned" type="number" inputmode="decimal" min="25" max="600" step="any" placeholder="typical"></div>
+      <div><label for="need">Weight needed to win, kg</label><input id="need" type="number" inputmode="decimal" min="25" max="600" step="any" placeholder="optional"></div>
     </div>
-    <p class="hint">Your plan matters: it tells the tool how the lifter looks today. Left empty, it uses the usual call for a lifter in this spot.</p>
+    <p class="hint">Enter the weight you would call without this tool: it says how the lifter looks today, and it moves the odds a lot. Do not type the tool's own advice back in. Left empty, it uses the usual call for a lifter in this spot.</p>
+    </details>
   </form>
 
-  <div class="readout" aria-live="polite">
-    <p id="error" class="error" role="alert" hidden></p>
+  <div class="readout" id="readout">
+    <p class="sr" id="say" aria-live="polite"></p>
+    <p id="error" class="error" hidden></p>
     <div id="answer">
-      <p class="lead">Call for the most kilos on average</p>
-      <p class="call"><b id="call"></b> <span>kg</span> <small id="lb"></small></p>
+      <p class="lead" id="lead"></p>
+      <p class="call"><span class="kilos"><b id="call"></b> kg</span> <span class="chance"><b id="chance"></b> make it</span></p>
       <svg id="bar" role="img"></svg>
       <p id="plates" class="plates"></p>
       <p id="verdict" class="verdict"></p>
@@ -86,7 +93,7 @@
     </div>
     <div>
       <h2>Your options</h2>
-      <table id="options"><thead><tr><th>Call</th><th>Chance</th><th>Range</th><th>Average cost</th></tr></thead><tbody></tbody></table>
+      <table id="options"><thead><tr><th>Call</th><th>Chance</th><th>Range</th><th>Kilos given up</th></tr></thead><tbody></tbody></table>
       <p class="hint" id="note"></p>
     </div>
   </div>
@@ -95,7 +102,8 @@
 <section class="wrap">
   <h2>Past results make heavy calls look free</h2>
   <p>In the 2026 records, squatters who added 8 to 10% for their third attempt made it about as often as those who added 3 to 4%. That does not mean weight is free. Lifters add a lot on days when the last one flew up.</p>
-  <p>To find the real cost, we used a habit: lifters like round numbers. Someone who made 197.5 kg is pulled to 200, someone who made 202.5 kg is not. That nudges the jump without depending much on how strong they feel. Comparing each lifter with themselves over millions of attempts, one more percent on a third attempt costs 5 to 7 points of success. The raw records suggest 1 or 2.</p>
+  <p>To find the real cost, we used a habit: lifters like round numbers. Someone who made 197.5 kg is pulled to 200, someone who made 202.5 kg is not. That nudges the jump without depending much on how strong they feel. Comparing each lifter with themselves over hundreds of thousands of attempts, our best estimate is that one more percent on a third attempt costs 5 to 7 points of success, depending on the lift. The raw records suggest 1 to 2.</p>
+  <p>This estimate is uncertain. Allowing for its known flaws and for chance, the cost could be as low as the raw records say, or as high as 9 points. The shaded areas show that range.</p>
   <div class="key"><span><i class="dot orange"></i>What the records show</span><span><i class="line blue"></i>Same lifters, different weight</span><span><i class="band"></i>Plausible range</span></div>
   <div class="three" id="mislead"></div>
   <p class="hint">Third attempts after a made second, 2026. Across: weight added. Up: share of attempts made.</p>
@@ -107,14 +115,14 @@
   <p>The model learned from 2015 to 2025, then was tested on <b id="ntest"></b> attempts by <b id="nlift"></b> lifters in 2026. Each dot groups a tenth of one lift's attempts. Dots on the dashed line mean the odds were right.</p>
   <div class="two">
     <div>
-      <div class="key"><span><i class="dot blue"></i>Squat</span><span><i class="dot orange"></i>Bench</span><span><i class="dot aqua"></i>Deadlift</span><span><i class="dash"></i>Perfect odds</span></div>
+      <div class="key"><span><i class="dot blue"></i>Squat</span><span><i class="sq orange"></i>Bench</span><span><i class="tri"></i>Deadlift</span><span><i class="dash"></i>Perfect odds</span></div>
       <svg id="calib" class="chart tall" role="img" aria-label="Predicted against actual success rate in 2026"></svg>
     </div>
     <div>
       <h3>Better than a rule of thumb, short of the maximum</h3>
       <p>Take one attempt that was made and one that was missed. How often does each method give the made one better odds? A coin flip gets 50%.</p>
       <div id="auc" class="bars"></div>
-      <p class="hint">The machine-learning model predicts better, but it learns the same trap as the raw records. We keep the simpler one because its answer to “what if we add 2.5 kg?” can be corrected.</p>
+      <p class="hint">The machine-learning model predicts slightly better, but it learns the same trap as the raw records. We keep the simpler one because its answer to “what if we add 2.5 kg?” can be corrected.</p>
     </div>
   </div>
   <p>This test checks the odds for the weights lifters really chose. It cannot check the odds for weights nobody called; those rest on the round-number comparison above, which gave the same direction when repeated on 2025 and 2026 alone.</p>
@@ -122,21 +130,23 @@
 </section>
 
 <section class="wrap">
-  <h2>On squat and deadlift, most lifters could ask for a little more at the end</h2>
+  <h2>For more kilos on average, most squat and deadlift thirds could be a little heavier</h2>
   <p>We replayed the 2026 third attempts that followed a made second, letting the tool move each call by 2.5% at most. Kilos added to the lift, on average, with misses counted as zero:</p>
-  <div class="key"><span><i class="sq grey"></i>Always add 2.5%</span><span><i class="sq orange"></i>What lifters called</span><span><i class="sq blue"></i>What the tool would call</span></div>
+  <div class="key"><span><i class="sq grey"></i>Their call plus 2.5 kg</span><span><i class="sq orange"></i>What lifters called</span><span><i class="sq blue"></i>What the tool would call</span></div>
   <div class="three" id="policy"></div>
   <p id="policytext"></p>
-  <p>These are estimates. Nobody saw the lifts that were not called. A heavier call also means more misses, and the average ignores fatigue and injury risk. If a safe lift secures the placing, take the safe lift.</p>
+  <p id="breakeven"></p>
+  <p>These are estimates from our own model. Nobody saw the lifts that were not called, and no coach has tested the tool at a meet yet. The average also ignores placing, fatigue and injury risk. If a safe lift secures the placing, take the safe lift.</p>
   <details><summary>Show the numbers</summary><div class="scroll" id="t-policy"></div></details>
 </section>
 
 <section class="wrap">
   <h2>What it cannot tell you</h2>
   <dl>
-    <div><dt>How the last lift looked</dt><dd>Bar speed, pain and nerves are not in the records. Put them in through your plan: the tool adjusts it, and never moves it by more than 2.5% or one 2.5 kg step.</dd></div>
-    <div><dt>The exact cost of more weight</dt><dd>The round-number nudge is not a perfect experiment. We ran 27 checks where it should have had no effect, and 10 still showed one. We widened the range by the largest of these errors. That is why you see a range and not one number.</dd></div>
+    <div><dt>How the last lift looked</dt><dd>Bar speed, pain and nerves are not in the records. Put them in through the weight you were going to call: the tool adjusts it, and never moves it by more than 2.5% or one 2.5 kg step. A hopeful plan gives hopeful odds.</dd></div>
+    <div><dt>The exact cost of more weight</dt><dd>The round-number nudge is not a perfect experiment. We checked it against 15 results already decided before the nudged attempt, where it should have shown no effect: 12 still showed one. Against 12 later results, none did. All the failures point the same way and probably make extra weight look too costly, so the range takes off the largest one.</dd></div>
     <div><dt>The cost after a miss</dt><dd>After a miss most lifters repeat the weight, so the nudge tells us nothing. The tool borrows the cost measured after a made attempt.</dd></div>
+    <div><dt>Your exact situation</dt><dd>The odds run about 2 points too high for lifters in their 50s and 60s, and 4 points past 70. After a miss they can be off by 5 points. In about a fifth of attempts, the federation makes them off by more than 3 points.</dd></div>
     <div><dt>Unusual situations</dt><dd>It covers raw, wraps and single-ply lifting with kilo plates. It gives no odds for jumps larger than 95% of those in the records.</dd></div>
   </dl>
 </section>
@@ -150,14 +160,16 @@
 </div>
 
 <div id="training" role="tabpanel" aria-labelledby="tab-training" hidden>
-<p class="wrap intro">Enter a set you just did, on any of 27 exercises. You get the weight for your next set and an estimate of your one-rep max.</p>
+<p class="wrap intro">Enter a set you just did, on any of 27 exercises. Get the weight for your next one.</p>
 <section class="wrap tool" aria-label="Training calculator">
+  <button type="button" class="stick" id="tr-stick" aria-hidden="true" tabindex="-1"></button>
   <form id="tr-form" autocomplete="off">
     <div class="examples"><span>Examples</span>
       <button type="button" data-tr="0">Overhead press</button>
       <button type="button" data-tr="1">Lat pulldown</button>
       <button type="button" data-tr="2">Dumbbell curl</button>
     </div>
+    <p class="sample" id="tr-sample" hidden>This is an example set. Replace the numbers with yours.</p>
     <div><label for="tr-exercise">Exercise</label><select id="tr-exercise"></select></div>
     <div class="grid">
       <div><label for="tr-w">Weight lifted, kg</label><input id="tr-w" type="number" inputmode="decimal" min="5" max="500" step="any"></div>
@@ -171,11 +183,12 @@
     <div><label for="tr-step">Smallest weight step, kg</label><select id="tr-step"><option value="0.5">0.5</option><option value="1">1</option><option value="2">2</option><option value="2.5">2.5</option><option value="5">5</option><option value="10">10</option></select></div>
     <p class="hint">Barbell: count the bar. Dumbbells: the weight of one. Machines: the weight shown, which only compares with the same machine.</p>
   </form>
-  <div class="readout" aria-live="polite">
-    <p id="tr-error" class="error" role="alert" hidden></p>
+  <div class="readout" id="tr-readout">
+    <p class="sr" id="tr-say" aria-live="polite"></p>
+    <p id="tr-error" class="error" hidden></p>
     <div id="tr-answer">
       <p class="lead" id="tr-lead"></p>
-      <p class="call"><b id="tr-call"></b> <span>kg</span> <small id="tr-lb"></small></p>
+      <p class="call"><span class="kilos"><b id="tr-call"></b> kg</span> <small id="tr-lb"></small></p>
       <p id="tr-verdict" class="verdict"></p>
       <p id="tr-max" class="need"></p>
     </div>
@@ -189,7 +202,7 @@
     <div>
       <h2>Your options</h2>
       <p class="hint" id="tr-other"></p>
-      <table id="tr-options"><thead><tr><th>Reps</th><th>Best estimate</th><th>Range</th></tr></thead><tbody></tbody></table>
+      <table id="tr-options"><thead><tr><th>Reps</th><th>Load</th><th>Best estimate</th><th>Range</th></tr></thead><tbody></tbody></table>
       <p class="hint" id="tr-note"></p>
     </div>
   </div>
@@ -198,10 +211,10 @@
   <h2>Where the numbers come from</h2>
   <p>Competition records stop at three lifts, so this tab uses two published studies. We did not run our own test here, unlike in the Competition tab.</p>
   <dl>
-    <div><dt>Lab tests give the best estimate</dt><dd>A review of 269 studies, in which about 7,000 people had their real max measured and then did as many reps as they could. It has separate curves for the bench press and leg press, and one average curve for everything else.</dd></div>
+    <div><dt>Lab tests give the best estimate</dt><dd>A review of 269 studies, in which about 7,000 people had their real max measured and then did as many reps as they could. It has separate curves for the bench press and leg press, and one average curve for everything else. The leg press curve is poorly known for heavy weights.</dd></div>
     <div><dt>Workout logs widen the range</dt><dd>A formula fitted on 303,494 hard sets from 14,966 app users, across 388 exercises. It covers far more exercises but no max was measured, so it cannot confirm how heavy the real max is.</dd></div>
     <div><dt>People differ</dt><dd>At the same share of their max, some people do several more reps than others. The range covers people one standard deviation either side of the average, roughly two in three.</dd></div>
-    <div><dt>Stay close to what you did</dt><dd>Going from 8 reps to 6 is a small step, and both sources nearly agree. Going from 15 reps to a one-rep max is a guess. The range shows the difference.</dd></div>
+    <div><dt>Stay close to what you did</dt><dd>Going from 8 reps to 6 is a small step, and both sources nearly agree. Going from 15 reps to a one-rep max is a guess. The range shows the difference, but assumes you are equally enduring at every rep count. If not, the true range is wider.</dd></div>
   </dl>
 </section>
 <section class="wrap">

@@ -20,7 +20,7 @@ const axes = (f, xs, ys, fx, fy = v => pc(v)) =>
   ys.map(v => `<line x1="${f.m.l}" x2="${f.W - f.m.r}" y1="${f.y(v)}" y2="${f.y(v)}" stroke="var(--rule)"/><text x="${f.m.l - 7}" y="${f.y(v) + 5}" text-anchor="end">${fy(v)}</text>`).join("") +
   xs.map(v => `<text x="${f.x(v)}" y="${f.H - f.m.b + 21}" text-anchor="middle">${fx(v)}</text>`).join("");
 const path = pts => pts.map((p, i) => (i ? "L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1)).join("");
-const band = (f, rows, x, lo, hi) => `<path d="${path([...rows.map(r => [f.x(x(r)), f.y(hi(r))]), ...rows.slice().reverse().map(r => [f.x(x(r)), f.y(lo(r))])])}Z" fill="var(--blue)" opacity=".22"/>`;
+const band = (f, rows, x, lo, hi) => `<path d="${path([...rows.map(r => [f.x(x(r)), f.y(hi(r))]), ...rows.slice().reverse().map(r => [f.x(x(r)), f.y(lo(r))])])}Z" fill="var(--blue)" fill-opacity=".22" stroke="var(--blue)" stroke-opacity=".55"/>`;
 const hit = (x, y, w, h, t) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="transparent" data-t="${t}"/>`;
 
 window.Charts = { chart, render, frame, axes, path, band, hit, kg };
@@ -66,6 +66,7 @@ const EXAMPLES = [
 ];
 const radio = n => document.querySelector(`input[name=${n}]:checked`).value;
 const values = () => Object.fromEntries([...FIELDS.map(i => [i, $(i).value]), ...RADIOS.map(n => [n, radio(n)])]);
+let sample = true;
 function fill(v) {
   for (const i of FIELDS) if (v[i] !== undefined) $(i).value = v[i];
   for (const n of RADIOS) { const e = document.querySelector(`input[name=${n}][value="${CSS.escape(String(v[n]))}"]`); if (e) e.checked = true; }
@@ -90,31 +91,66 @@ function check(v) {
   return s;
 }
 
+/* While someone is typing, keep the last answer on screen, dimmed. Explain a problem only after a pause. */
+function panel(prefix) {
+  const el = n => $(prefix + n);
+  let timer, talk;
+  const say = t => { clearTimeout(talk); talk = setTimeout(() => { el("say").textContent = t; }, 900); };
+  el("stick").addEventListener("click", () => el("readout").scrollIntoView({ block: "start" }));
+  new IntersectionObserver(([e]) => { el("stick").classList.toggle("off", e.isIntersecting || e.boundingClientRect.top < 0); }, { threshold: 0.35 }).observe(el("readout"));
+  return {
+    bad(text, empty) {
+      clearTimeout(timer);
+      el("answer").classList.add("stale"); el("detail").classList.add("stale");
+      const show = () => { el("error").textContent = text; el("error").hidden = false; el("stick").textContent = text; say(text); };
+      if (empty) { el("answer").hidden = el("detail").hidden = true; show(); } else timer = setTimeout(show, 600);
+    },
+    good(short, spoken) {
+      clearTimeout(timer);
+      el("error").hidden = true; el("answer").hidden = el("detail").hidden = false;
+      el("answer").classList.remove("stale"); el("detail").classList.remove("stale");
+      el("stick").textContent = short; say(spoken);
+    },
+  };
+}
+window.Charts.panel = panel;
+document.addEventListener("focusin", e => { if (e.target.type === "number") e.target.select(); });
+
 let state = null;
+const ui = panel("");
 function update() {
   const v = values();
-  $("second").hidden = v.k === "2";
-  try { localStorage.setItem(STORE, JSON.stringify(v)); } catch { /* private browsing */ }
-  const s = check(v), bad = typeof s === "string";
-  $("error").hidden = !bad; $("answer").hidden = $("detail").hidden = bad;
-  if (bad) { $("error").textContent = s; return; }
+  $("second").hidden = v.k === "2"; $("sample").hidden = !sample;
+  $("moresum").textContent = `More details: ${$("sex").selectedOptions[0].text.toLowerCase()}, ${$("equipment").selectedOptions[0].text.toLowerCase()}`;
+  try { localStorage.setItem(STORE, JSON.stringify({ ...v, sample })); } catch { /* private browsing */ }
+  const s = check(v);
+  if (typeof s === "string") { ui.bad(s, v.w1 === "" || (v.k === "3" && v.w2 === "")); return; }
 
   const a = state = Engine.advise(M, s), c = a.at(a.call), nobest = a.best === 0;
   const near = a.rows.filter(r => r.near), close = near.filter(r => c.value - r.value < 0.5);
-  $("call").textContent = kg(a.call); $("lb").textContent = `${Math.round(a.call * 2.20462)} lb`;
-  barbell(a.call);
+  const need = v.need === "" ? null : Math.ceil(Number(v.need) / 2.5 - 1e-9) * 2.5;
+  // On a third attempt with a weight to win, that weight is the headline; the average-kilos call comes second.
+  const win = s.k === 3 && need > a.best && need >= a.grid[0] && need <= a.max, main = win ? a.at(need) : c;
+  state.main = main;
+  $("lead").textContent = win ? "To win" : nobest ? "Get a lift on the board" : "For the most kilos on average";
+  $("call").textContent = kg(main.w); $("chance").textContent = pc(main.p);
+  barbell(main.w);
   const plan = s.planned ? "your plan" : "the usual call here";
-  const range = Math.round(100 * c.lo) === Math.round(100 * c.hi) ? "" : ` (plausible range ${Math.round(100 * c.lo)} to ${pc(c.hi)})`;
-  let text = `About ${pc(c.p)} of lifters in this position make it${range}. `;
-  if (Math.abs(a.call - a.planned) < 0.01) text += `It matches ${plan}.`;
-  else text += `That is ${kg(Math.abs(a.call - a.planned))} kg ${a.call > a.planned ? "above" : "below"} ${plan}, ${kg(a.planned)} kg, which goes up ${pc(a.at(a.planned).p)} of the time.`;
-  if (nobest) text += s.k === 3 ? " There is no good lift yet, so a miss here ends the day: securing one comes first." : " There is no good lift yet, so the advice puts getting one first.";
+  const range = r => Math.round(100 * r.lo) === Math.round(100 * r.hi) ? "" : `Plausible range ${Math.round(100 * r.lo)} to ${pc(r.hi)}. `;
+  let text = range(main);
+  if (win && need === a.call) text += "It is also the call for the most kilos on average.";
+  else if (win && main.near) text += `If only the win counts, call it. It gives up ${(c.value - main.value).toFixed(1)} kg on average.`;
+  else if (win) text += `If only the win counts, call it. It is far from ${plan}, so these odds are a rough guide.`;
+  else if (Math.abs(a.call - a.planned) < 0.01) text += `It matches ${plan}.`;
+  else text += `That is ${kg(Math.abs(a.call - a.planned))} kg ${a.call > a.planned ? "above" : "below"} ${plan}, ${kg(a.planned)} kg, made ${pc(a.at(a.planned).p)} of the time.`;
+  if (nobest && !win) text += s.k === 3 ? " There is no good lift yet, so a miss here ends the day: securing one comes first." : " There is no good lift yet, so the advice puts getting one first.";
   $("verdict").textContent = text;
 
-  const need = v.need === "" ? null : Math.ceil(Number(v.need) / 2.5 - 1e-9) * 2.5, line = $("needline");
+  const line = $("needline");
   line.hidden = need === null || !(need > 0);
   if (!line.hidden) {
-    if (need <= a.best) line.textContent = `You already have the ${kg(need)} kg you need.`;
+    if (win) { line.textContent = `For the most kilos on average: ${kg(a.call)} kg, ${pc(c.p)} make it.`; line.hidden = need === a.call; }
+    else if (need <= a.best) line.textContent = `You already have the ${kg(need)} kg you need.`;
     else if (need < a.grid[0]) line.textContent = `${kg(need)} kg is no longer allowed: the next call must be at least ${kg(a.grid[0])} kg, which covers what you need.`;
     else if (need > a.max) line.textContent = `You need ${kg(need)} kg. That is a bigger jump than 95% of those in the records, so there is no honest estimate.`;
     else {
@@ -124,12 +160,13 @@ function update() {
           : "It is far from your plan, so treat this as a rough guide. If only the win counts, it is still the call.");
     }
   }
-  $("options").tBodies[0].innerHTML = near.map(r => `<tr${r.w === a.call ? ' class="best"' : ""}><td>${kg(r.w)} kg</td><td>${pc(r.p)}</td><td>${r.hi - r.lo < 0.005 ? "–" : Math.round(100 * r.lo) + "–" + pc(r.hi)}</td><td>${r.w === a.call ? "best" : c.value - r.value < 0.05 ? "under 0.1 kg" : (c.value - r.value).toFixed(1) + " kg"}</td></tr>`).join("");
-  let note = close.length > 1 ? `Calls from ${kg(close[0].w)} to ${kg(close[close.length - 1].w)} kg are within half a kilo of each other on average. Let how the last lift looked decide between them.` : "Cost is what the call gives up on average against the best one.";
-  note += " The range shows only how uncertain the cost of extra weight is, so it closes at the plan.";
+  $("options").tBodies[0].innerHTML = near.map(r => `<tr${r.w === a.call ? ' class="best"' : ""}><td>${kg(r.w)} kg</td><td>${pc(r.p)}</td><td>${r.hi - r.lo < 0.005 ? (r.w === a.planned ? (s.planned ? "your plan" : "usual call") : "–") : Math.round(100 * r.lo) + "–" + pc(r.hi)}</td><td>${r.w === a.call ? "best" : c.value - r.value < 0.05 ? "under 0.1 kg" : (c.value - r.value).toFixed(1) + " kg"}</td></tr>`).join("");
+  let note = close.length > 1 ? `Calls from ${kg(close[0].w)} to ${kg(close[close.length - 1].w)} kg are within half a kilo of each other on average. Let how the last lift looked decide between them.` : "Kilos given up are on average, against the best call.";
+  note += " The range shows only how uncertain the cost of extra weight is, so there is none at the plan itself.";
   if (!s.madeLast) note += " After a miss, that cost is borrowed from lifters who made their last attempt.";
   if (nobest) note += " Without a good lift, the cost counts the whole total.";
   $("note").textContent = note;
+  ui.good(`${kg(main.w)} kg · ${pc(main.p)} make it`, `${$("lead").textContent}: ${kg(main.w)} kilos, ${pc(main.p)} make it.`);
   render($("odds"));
 }
 
@@ -137,16 +174,16 @@ function update() {
 chart($("odds"), (W, H) => {
   if (!state) return "";
   const a = state, rows = a.rows, near = rows.filter(r => r.near), x0 = rows[0].w, x1 = Math.max(a.max, x0 + 2.5);
-  const f = frame(W, H, [x0, x1], [0, 1], { l: 46, r: 20, t: 14, b: 28 });
+  const f = frame(W, H, [x0, x1], [0, 1], { l: 46, r: 20, t: 14, b: 48 });
   const every = Math.ceil(rows.length / (W / 62)), cut = [near[0].w, near[near.length - 1].w];
-  const c = a.at(a.call), dashed = sel => sel.length > 1 ? `<path d="${path(sel.map(r => [f.x(r.w), f.y(r.p)]))}" fill="none" stroke="var(--mute)" stroke-width="2" stroke-dasharray="4 5"/>` : "";
+  const c = a.main, dashed = sel => sel.length > 1 ? `<path d="${path(sel.map(r => [f.x(r.w), f.y(r.p)]))}" fill="none" stroke="var(--mute)" stroke-width="2" stroke-dasharray="4 5"/>` : "";
   const step = (W - 66) / Math.max(1, rows.length - 1), right = f.x(c.w) > W - 130;
-  return axes(f, rows.filter((_, i) => i % every === 0).map(r => r.w), [0, .25, .5, .75, 1], v => kg(v)) +
+  return axes(f, rows.filter((_, i) => i % every === 0).map(r => r.w), [0, .25, .5, .75, 1], v => kg(v)) + `<text x="${W - 20}" y="${H - 4}" text-anchor="end">Weight called, kg</text>` +
     band(f, near, r => r.w, r => r.lo, r => r.hi) + dashed(rows.filter(r => r.w <= cut[0])) + dashed(rows.filter(r => r.w >= cut[1])) +
     `<path d="${path(near.map(r => [f.x(r.w), f.y(r.p)]))}" fill="none" stroke="var(--blue)" stroke-width="2.5"/>` +
     `<circle cx="${f.x(c.w)}" cy="${f.y(c.p)}" r="7" fill="var(--blue)" stroke="var(--bg)" stroke-width="2"/>` +
     `<text class="strong" x="${f.x(c.w) + (right ? -12 : 12)}" y="${f.y(c.p) - 12}" text-anchor="${right ? "end" : "start"}">${kg(c.w)} kg, ${pc(c.p)}</text>` +
-    rows.map(r => hit(f.x(r.w) - step / 2, 0, step, H - 28, `${kg(r.w)} kg: ${pc(r.p)}\nRange ${Math.round(100 * r.lo)} to ${pc(r.hi)}`)).join("");
+    rows.map(r => hit(f.x(r.w) - step / 2, 0, step, H - 48, `${kg(r.w)} kg: ${pc(r.p)}\nRange ${Math.round(100 * r.lo)} to ${pc(r.hi)}`)).join("");
 });
 
 const panels = (id, cls) => LIFTS.map(l => { const d = document.createElement("div"); d.innerHTML = `<h3>${l}</h3>` + cls; $(id).append(d); return d; });
@@ -164,27 +201,32 @@ panels("mislead", '<svg class="chart" role="img"></svg>').forEach((d, i) => {
   });
 });
 
+const SHAPE = { Squat: "M-5 0a5 5 0 1 0 10 0a5 5 0 1 0 -10 0Z", Bench: "M-4.5 -4.5H4.5V4.5H-4.5Z", Deadlift: "M0 -6L5.8 4.5H-5.8Z" };
+const mark = (l, x, y) => `<path transform="translate(${x} ${y})" d="${SHAPE[l]}" fill="${COLOR[l]}" stroke="var(--bg)" stroke-width="1.2"/>`;
 const C = Object.fromEntries(R.calibration.map(c => [c.lift, c]));
 chart($("calib"), (W, H) => {
   const f = frame(W, H, [.3, 1], [.3, 1], { l: 46, r: 14, t: 24, b: 48 }), t = [.4, .6, .8, 1];
   return axes(f, t, t, v => pc(v)) + `<text x="0" y="12">Share made in 2026</text><text x="${W - 14}" y="${H - 2}" text-anchor="end">Odds given by the tool</text>` +
     `<line x1="${f.x(.3)}" y1="${f.y(.3)}" x2="${f.x(1)}" y2="${f.y(1)}" stroke="var(--mute)" stroke-width="1.5" stroke-dasharray="5 5"/>` +
-    LIFTS.flatMap(l => C[l].p.map((p, i) => `<circle cx="${f.x(p)}" cy="${f.y(C[l].made[i])}" r="5" fill="${COLOR[l]}" stroke="var(--bg)" stroke-width="1.5"/><circle cx="${f.x(p)}" cy="${f.y(C[l].made[i])}" r="12" fill="transparent" data-t="${l}: odds ${pc(p, 1)}, made ${pc(C[l].made[i], 1)}"/>`)).join("");
+    LIFTS.flatMap(l => C[l].p.map((p, i) => mark(l, f.x(p), f.y(C[l].made[i])) + `<circle cx="${f.x(p)}" cy="${f.y(C[l].made[i])}" r="12" fill="transparent" data-t="${l}: odds ${pc(p, 1)}, made ${pc(C[l].made[i], 1)}"/>`)).join("");
 });
 $("ntest").textContent = R.n_test.toLocaleString("en-US"); $("nlift").textContent = R.lifters_test.toLocaleString("en-US");
 
 const barRow = (name, v, max, color, label, t = "") => `<div class="r"${t ? ` data-t="${t}"` : ""}><span>${name}</span><b>${label}</b><div class="t"><i class="${color}" style="width:${100 * v / max}%"></i></div></div>`;
 $("auc").innerHTML = [["Average for that lift, attempt and last result", "base", "grey"], ["This tool", "ours", "blue"], ["Machine learning (boosted trees)", "gbm", "grey"]]
-  .map(([n, k, c]) => barRow(n, R.scores[k].auc, 1, c, pc(R.scores[k].auc))).join("");
+  .map(([n, k, c]) => barRow(n, R.scores[k].auc, 1, c, pc(R.scores[k].auc, 1))).join("");
 
 panels("policy", '<div class="bars"></div>').forEach((d, i) => {
-  const p = P[LIFTS[i]], T = p.rules.tool, B = p.rules["+2.5%"];
-  d.querySelector(".bars").innerHTML = barRow("Always add 2.5%", B.kilos.central, 8, "grey", `${B.kilos.central.toFixed(1)} kg`, `Made ${pc(B.make.central)}`) +
+  const p = P[LIFTS[i]], T = p.rules.tool, B = p.rules["call+2.5kg"];
+  d.querySelector(".bars").innerHTML = barRow("Their call + 2.5 kg", B.kilos.central, 8, "grey", `${B.kilos.central.toFixed(1)} kg`, `Made ${pc(B.make.central)}`) +
     barRow("Lifters", p.actual.model_kilos, 8, "orange", `${p.actual.model_kilos.toFixed(1)} kg`, `Made ${pc(p.actual.make)}`) +
     barRow("Tool", T.kilos.central, 8, "blue", `${T.kilos.central.toFixed(1)} kg`, `Made ${pc(T.make.central)}\nPlausible range ${T.kilos.high.toFixed(1)} to ${T.kilos.low.toFixed(1)} kg`);
 });
+const part = l => pc((P[l].rules["call+2.5kg"].kilos.central - P[l].actual.model_kilos) / (P[l].rules.tool.kilos.central - P[l].actual.model_kilos));
 const gain = l => (P[l].rules.tool.kilos.central - P[l].actual.model_kilos).toFixed(1);
-$("policytext").textContent = `The tool goes heavier in ${pc(P.Squat.vs_actual.heavier)} of squats, ${pc(P.Bench.vs_actual.heavier)} of bench presses and ${pc(P.Deadlift.vs_actual.heavier)} of deadlifts. The estimated gain per third attempt is ${gain("Squat")} kg, ${gain("Bench")} kg and ${gain("Deadlift")} kg. The price is more misses: squat success falls from ${pc(P.Squat.actual.make)} to ${pc(P.Squat.rules.tool.make.central)}. Lifters already do much better than a fixed 2.5% rule.`;
+$("policytext").textContent = `The tool goes heavier in ${pc(P.Squat.vs_actual.heavier)} of squats, ${pc(P.Bench.vs_actual.heavier)} of bench presses and ${pc(P.Deadlift.vs_actual.heavier)} of deadlifts. The estimated gain per third attempt is ${gain("Squat")} kg, ${gain("Bench")} kg and ${gain("Deadlift")} kg. The price is more misses: squat success falls from ${pc(P.Squat.actual.make)} to ${pc(P.Squat.rules.tool.make.central)}. Simply adding 2.5 kg to the call already captures ${part("Squat")} of the gain on squat and ${part("Deadlift")} on deadlift, but only ${part("Bench")} on bench, where the tool often says to stay put.`;
+const costs = LIFTS.map(l => P[l].breakeven), dearest = Math.max(...R.causal.filter(c => c.k === 3 && c.range).map(c => -c.range.high));
+$("breakeven").textContent = `The advice does not hang on our exact estimate. Going heavier would stop paying only if one more percent cost about ${Math.round(Math.min(...costs))} to ${Math.round(Math.max(...costs))} points of success. The top of our range is ${dearest.toFixed(1)}.`;
 
 /* ---------- the same numbers as tables ---------- */
 const table = (head, rows) => `<table><thead><tr>${head.map(h => `<th>${h}</th>`).join("")}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
@@ -194,13 +236,17 @@ $("t-calib").innerHTML = table(["Lift", "Odds given", "Made in 2026"], LIFTS.fla
   table(["Method", "Ranks a made attempt higher", "Log loss (lower is better)"], [["Average by situation", "base"], ["Weight added only", "jump"], ["This tool", "ours"], ["Boosted trees", "gbm"]].map(([n, k]) => [n, pc(R.scores[k].auc, 1), R.scores[k].logloss.toFixed(4)]));
 $("t-policy").innerHTML = table(["Lift", "Who calls", "Median added", "Made", "Kilos gained", "Range"], LIFTS.flatMap(l => {
   const p = P[l], r = (n, x) => [l, n, `+${x.jump.toFixed(1)}%`, pc(x.make.central), x.kilos.central.toFixed(2), `${Math.min(x.kilos.low, x.kilos.high).toFixed(2)} to ${Math.max(x.kilos.low, x.kilos.high).toFixed(2)}`];
-  return [r("Always add 2.5%", p.rules["+2.5%"]), [l, "Lifters", `+${p.actual.jump.toFixed(1)}%`, pc(p.actual.make), p.actual.model_kilos.toFixed(2), "–"], r("Tool", p.rules.tool)];
+  return [r("Always add 2.5% to the last lift", p.rules["+2.5%"]), r("Their call + 2.5 kg", p.rules["call+2.5kg"]), [l, "Lifters", `+${p.actual.jump.toFixed(1)}%`, pc(p.actual.make), p.actual.model_kilos.toFixed(2), "–"], r("Tool", p.rules.tool)];
 }));
 
 /* ---------- start ---------- */
-$("form").addEventListener("input", update);
+$("more").open = innerWidth > 900;
+$("form").addEventListener("input", e => {
+  if (e.target.name === "lift") for (const i of ["w1", "w2", "prior", "planned", "need"]) $(i).value = "";  // another lift, other weights
+  sample = false; update();
+});
 $("form").addEventListener("submit", e => e.preventDefault());
-document.querySelectorAll("[data-ex]").forEach(b => b.addEventListener("click", () => { fill(EXAMPLES[b.dataset.ex]); update(); }));
-try { const v = JSON.parse(localStorage.getItem(STORE)); if (v) fill(v); } catch { /* nothing saved */ }
+document.querySelectorAll("[data-ex]").forEach(b => b.addEventListener("click", () => { fill(EXAMPLES[b.dataset.ex]); sample = true; $("more").open ||= b.dataset.ex === "2"; update(); }));
+try { const v = JSON.parse(localStorage.getItem(STORE)); if (v) { fill(v); sample = v.sample !== false; } } catch { /* nothing saved */ }
 update();
 }

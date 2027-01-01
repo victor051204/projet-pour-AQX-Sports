@@ -108,7 +108,7 @@ def fit(state):
     gb.fit(full[pick], y[pick])
     pg = gb.predict_proba(full[te])[:, 1]
     yt = y[te]
-    out = d.filter(pl.Series(te)).select("Name", "Sex", "Equipment", "last", "w", "made", "best_today", "w1").with_columns(
+    out = d.filter(pl.Series(te)).select("Name", "Sex", "Equipment", "Age", "Federation", "last", "w", "made", "best_today", "w1").with_columns(
         pl.Series("p", p), pl.Series("p_base", base), pl.Series("p_jump", pj), pl.Series("p_gbm", pg),
         pl.lit(lift).alias("lift"), pl.lit(k).alias("k"), pl.lit(made_last).alias("made_last"))
     model = dict(specs=specs, beta=b.tolist(), jump=bj.tolist(), n=int(tr.sum()), make=float(y[tr].mean()),
@@ -151,12 +151,19 @@ def main():
         cal.append(dict(lift=lift, p=q["p"].to_list(), made=q["made"].to_list(), n=q["len"].to_list()))
     sub = t.group_by("lift", "k", "made_last").agg(pl.len(), pl.col("made").mean(), pl.col("p").mean()).sort("lift", "k", "made_last")
     grp = t.group_by("Sex", "Equipment").agg(pl.len(), pl.col("made").mean(), pl.col("p").mean()).sort("len", descending=True)
+    gap = lambda g: g.agg(pl.len().alias("n"), pl.col("made").mean(), pl.col("p").mean())
+    age = gap(t.drop_nulls("Age").group_by((pl.col("Age") // 10 * 10).clip(10, 70).alias("age"))).sort("age")
+    fed = gap(t.group_by("Federation")).filter(pl.col("n") >= 4000).with_columns((pl.col("made") - pl.col("p")).alias("gap"))
+    fed = dict(n=fed["n"].sum(), lowest=fed["gap"].min(), highest=fed["gap"].max(),
+               share_off_3=fed.filter(pl.col("gap").abs() > 0.03)["n"].sum() / fed["n"].sum())
+    dec = t.group_by("lift", "k", "made_last", (pl.col("p").rank() * 10 / (pl.len() + 1)).floor().over("lift", "k", "made_last").alias("b"))
+    dec = gap(dec).with_columns((pl.col("made") - pl.col("p")).abs().alias("gap")).group_by("made_last").agg(pl.col("gap").max()).sort("made_last")
     (ROOT / "docs/results.json").write_text(json.dumps(dict(
-        n_test=len(t), lifters_test=int(who.max() + 1), scores=scores, calibration=cal, states=sub.to_dicts(),
+        uneven=dict(age=age.to_dicts(), federation=fed, worst_tenth=dec.to_dicts()), n_test=len(t), lifters_test=int(who.max() + 1), scores=scores, calibration=cal, states=sub.to_dicts(),
         groups=grp.to_dicts(), causal=causal), default=float))
     for n, v in scores.items():
         print(n, {a: np.round(b, 4) for a, b in v.items()})
-    print(sub, grp)
+    print(sub, grp, age, fed, dec)
 
 
 if __name__ == "__main__":

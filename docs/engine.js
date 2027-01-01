@@ -73,10 +73,14 @@ const Engine = (() => {
     const bestAfter = Math.max(w, best);
     return p * (then(true, bestAfter) + (best > 0 ? 0 : rest)) + (1 - p) * then(false, best);
   }
+  // Weights close enough to the plan to advise; if none can be loaded that close, the nearest one
+  function reachable(all, planned) {
+    const near = all.filter(w => Math.abs(pct(w, planned)) <= REACH + EPS || Math.abs(w - planned) <= STEP / 2 + 0.01);
+    return near.length ? near : [all.reduce((a, b) => Math.abs(b - planned) < Math.abs(a - planned) ? b : a)];
+  }
   function choose(model, s, planned, slope, best) {
     let top = null;
-    for (const w of grid(model, s)) {
-      if (Math.abs(pct(w, planned)) > REACH && Math.abs(w - planned) > STEP / 2 + 0.01) continue;
+    for (const w of reachable(grid(model, s), planned)) {
       const v = value(model, s, planned, w, slope, best);
       if (!top || v > top.value + EPS) top = { w, value: v };
     }
@@ -87,13 +91,13 @@ const Engine = (() => {
     const s = { ...input }, best = Math.max(s.made1 ? s.w1 : 0, s.madeLast ? s.last : 0);
     const typical = typicalCall(model, s), planned = s.planned > 0 ? s.planned : typical;
     const calls = Object.fromEntries(SLOPES.map(n => [n, choose(model, s, planned, n, best).w]));
+    const all = grid(model, s), near = reachable(all, planned);
     const at = w => ({
       w, p: odds(model, s, planned, w), lo: odds(model, s, planned, w, w >= planned ? "high" : "low"),
       hi: odds(model, s, planned, w, w >= planned ? "low" : "high"),
       value: value(model, s, planned, w, "central", best),
-      near: Math.abs(pct(w, planned)) <= REACH + EPS || Math.abs(w - planned) <= STEP / 2 + 0.01,
+      near: near.includes(w),
     });
-    const all = grid(model, s);
     return { state: s, best, typical, planned, calls, call: calls.central, at, grid: all, max: all[all.length - 1], rows: all.map(at) };
   }
   return { cdf, record, typicalJump, typicalCall, odds, advise, grid, REACH, STEP };

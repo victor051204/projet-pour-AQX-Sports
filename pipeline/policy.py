@@ -36,6 +36,8 @@ def main():
         best["tool"] = np.where(near, odds["central"] * steps, -1).argmax(1)
         small = np.maximum(1, np.round(last * 0.025 / 2.5)).astype(int) - 1
         row = np.arange(len(g))
+        none = ~near.any(1)  # same fallback as docs/engine.js: nothing loadable near the plan
+        best["tool"][none] = np.abs(cand - w[:, None])[none].argmin(1)
         rec = dict(lift=lift, n=len(g), actual=dict(jump=float(np.median(100 * (w / last - 1))), make=float(g["made"].mean()),
                    kilos=float((g["made"].to_numpy() * (w - last)).mean()), model_kilos=float((p * (w - last)).mean())), rules={})
         for name, pick in {**best, "+2.5%": small}.items():
@@ -44,6 +46,19 @@ def main():
                 make={n: float(odds[n][row, pick].mean()) for n in NAMES},
                 kilos={n: float((odds[n][row, pick] * steps[pick]).mean()) for n in NAMES},
                 at_limit=float((~ok[row, np.minimum(pick + 1, 23)]).mean()))
+        # The simplest advice: whatever the lifter was going to call, plus one 2.5 kg step
+        up = w + 2.5
+        po = {n: norm.cdf(z - s * 100 * np.log(up / w)) for n, s in slopes.items()}
+        rec["rules"]["call+2.5kg"] = dict(jump=float(np.median(100 * (up / last - 1))), make={n: float(v.mean()) for n, v in po.items()},
+                                          kilos={n: float((v * (up - last)).mean()) for n, v in po.items()})
+        # How costly would 1% have to be for the tool's calls to add nothing on average? (in points per 1%)
+        lo, hi = 0.0, 1.0
+        for _ in range(40):
+            mid = (lo + hi) / 2
+            tool = norm.cdf(z - mid * (100 * np.log(steps[best["tool"]] / last + 1) - j)) * steps[best["tool"]]
+            lo, hi = (mid, hi) if tool.mean() > rec["actual"]["model_kilos"] else (lo, mid)
+        cost = next(-c["range"]["central"] for c in res["causal"] if (c["lift"], c["k"], c["period"]) == (lift, 3, "main"))
+        rec["breakeven"] = lo / slopes["central"] * cost
         d = steps[best["tool"]] - (w - last)
         d = np.where(np.abs(d) < 1.26, 0, d)  # within half a plate step: same call
         rec["vs_actual"] = dict(heavier=float((d > 0).mean()), same=float((d == 0).mean()), lighter=float((d < 0).mean()))
@@ -55,7 +70,7 @@ def main():
         rec["moved"] = [dict(d=float(d), **{n: float(norm.cdf(z - s * d).mean()) for n, s in slopes.items()})
                         for d in np.arange(-REACH, REACH + 0.01, 0.5)]
         out.append(rec)
-        print(lift, len(g), rec["actual"], rec["vs_actual"])
+        print(lift, len(g), rec["actual"], rec["vs_actual"], "break-even", round(rec["breakeven"], 1))
         for n, v in rec["rules"].items():
             print("  ", n, {a: (round(b, 2) if isinstance(b, float) else {c: round(e, 3) for c, e in b.items()}) for a, b in v.items()})
     res["policy"] = out

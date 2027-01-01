@@ -1,7 +1,7 @@
 /* Training tab and tab switching. Uses the chart helpers of app.js through window.Charts. */
 {
 const $ = id => document.getElementById(id);
-const { chart, render, frame, axes, path, band, hit, kg } = Charts;
+const { chart, render, frame, axes, path, band, hit, kg, panel } = Charts;
 
 /* name, lab curve, smallest usual step in kg */
 const EXERCISES = {
@@ -33,12 +33,13 @@ function check(v) {
   return { curve: ALL[v.exercise][1], name: v.exercise, w, reps, left, target, keep, step: +v.step };
 }
 
-let state = null;
+let state = null, sample = true;
+const ui = panel("tr-");
 function update() {
-  const v = values(), s = check(v), bad = typeof s === "string";
-  try { localStorage.setItem(STORE, JSON.stringify(v)); } catch { /* private browsing */ }
-  $("tr-error").hidden = !bad; $("tr-answer").hidden = $("tr-detail").hidden = bad;
-  if (bad) { $("tr-error").textContent = s; return; }
+  const v = values(), s = check(v);
+  $("tr-sample").hidden = !sample;
+  try { localStorage.setItem(STORE, JSON.stringify({ ...v, sample })); } catch { /* private browsing */ }
+  if (typeof s === "string") { ui.bad(s, v.w === ""); return; }
   const a = Training.advise(s), n = a.next, call = Training.loadable(n, s.step);
   state = { s, a };
   const leave = s.keep ? `, stopping ${plural(s.keep)} short of failure` : ", going to failure";
@@ -46,14 +47,16 @@ function update() {
   $("tr-call").textContent = kg(call); $("tr-lb").textContent = `${Math.round(call * 2.20462)} lb`;
   const r = x => x.toFixed(x < 30 ? 1 : 0), span = x => r(x.lo) === r(x.hi) ? "" : ` (plausible range ${r(x.lo)} to ${r(x.hi)} kg)`;
   $("tr-verdict").textContent = `Best estimate ${r(n.w)} kg${span(n)}, rounded to a step of ${kg(s.step)} kg. ` +
-    (Math.abs(call - s.w) < 0.01 ? "Keep the same weight." : `That is ${kg(Math.abs(call - s.w))} kg ${call > s.w ? "more" : "less"} than your last set.`);
+    (Math.abs(call - s.w) < 0.01 ? "Keep the same weight." : `That is ${kg(Math.abs(call - s.w))} kg ${call > s.w ? "more" : "less"} than your last set.`) +
+    (call < 0.97 * n.lo ? " Your weight step is too big to match the estimate, so this should feel easier than planned." : "");
   $("tr-max").textContent = s.reps + s.left === 1 ? "You just did your one-rep max, so there is nothing to estimate." : `Estimated one-rep max: ${r(a.max.w)} kg${span(a.max)}.`;
   const wide = (n.hi - n.lo) / n.w > 0.12;
   $("tr-note").textContent = (wide ? "The range is wide because this set is far from the one you entered, or the weight is light. Start at the low end. " : "") +
-    (s.curve === "general" ? (TESTED.has(s.name) ? "Lab tests include this exercise, but the curve used is the average across exercises." : "This uses the average lab curve across exercises. The study has no separate curve for this one.") : "This uses a lab curve made for this exercise.");
+    (s.curve === "general" ? (TESTED.has(s.name) ? "Lab tests include this exercise, but the curve used is the average across exercises." : "This uses the average lab curve across exercises. The study has no separate curve for this one.") : "This uses a lab curve made for this exercise." + (s.curve === "legpress" ? " It is poorly known for heavy weights, so the true range is wider." : ""));
   const keepRows = a.rows.filter(x => [1, 3, 5, 6, 8, 10, 12, 15, 20, s.target].includes(x.reps));
-  $("tr-options").tBodies[0].innerHTML = keepRows.map(x => `<tr${x.reps === s.target ? ' class="best"' : ""}><td>${x.reps}</td><td>${r(x.w)} kg</td><td>${r(x.lo) === r(x.hi) ? "–" : `${r(x.lo)}–${r(x.hi)} kg`}</td></tr>`).join("");
+  $("tr-options").tBodies[0].innerHTML = keepRows.map(x => `<tr${x.reps === s.target ? ' class="best"' : ""}><td>${x.reps}</td><td>${kg(Training.loadable(x, s.step))} kg</td><td>${r(x.w)} kg</td><td>${r(x.lo) === r(x.hi) ? "–" : `${r(x.lo)}–${r(x.hi)} kg`}</td></tr>`).join("");
   $("tr-other").textContent = s.keep ? `Leaving ${plural(s.keep)}, like your next set.` : "Going to failure, like your next set.";
+  ui.good(`${kg(call)} kg × ${s.target}`, `${kg(call)} kilos for ${plural(s.target)}.`);
   render($("tr-chart"));
 }
 
@@ -73,11 +76,11 @@ chart($("tr-chart"), (W, H) => {
     rows.map(r => hit(f.x(r.reps) - step / 2, 0, step, H - 46, `${plural(r.reps)}: ${r.w.toFixed(1)} kg\nRange ${r.lo.toFixed(1)} to ${r.hi.toFixed(1)} kg`)).join("");
 });
 
-$("tr-form").addEventListener("input", e => { if (e.target.id === "tr-exercise") $("tr-step").value = ALL[e.target.value][2]; update(); });
+$("tr-form").addEventListener("input", e => { if (e.target.id === "tr-exercise") { $("tr-step").value = ALL[e.target.value][2]; $("tr-w").value = ""; } sample = false; update(); });
 $("tr-form").addEventListener("submit", e => e.preventDefault());
-document.querySelectorAll("[data-tr]").forEach(b => b.addEventListener("click", () => { fill(EXAMPLES[b.dataset.tr]); update(); }));
+document.querySelectorAll("[data-tr]").forEach(b => b.addEventListener("click", () => { fill(EXAMPLES[b.dataset.tr]); sample = true; update(); }));
 fill(EXAMPLES[0]);
-try { const v = JSON.parse(localStorage.getItem(STORE)); if (v && ALL[v.exercise]) fill(v); } catch { /* nothing saved */ }
+try { const v = JSON.parse(localStorage.getItem(STORE)); if (v && ALL[v.exercise]) { fill(v); sample = v.sample !== false; } } catch { /* nothing saved */ }
 update();
 
 /* ---------- tabs ---------- */
