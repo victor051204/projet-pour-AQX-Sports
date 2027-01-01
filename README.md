@@ -28,9 +28,18 @@ There are two tabs:
 
 Based on 6.2 million second and third attempts since 2015.
 
+**Small margins decide places.** Among lifters below first place, 14% finish
+within 2.5 kg of the place above and 20% within 5 kg. Of those within 5 kg, 45%
+had missed their last deadlift.
+
 **Raw records make heavy calls look almost free.** Lifters add a lot of weight
 on days when the last lift flew up. A model trained directly on the records
 learns that habit and recommends absurd jumps.
+
+**The same trap appears after a miss.** Lifters who add weight after a missed
+second make their third more often than those who repeat it: 61% against 52% on
+squat, 47% against 35% on bench and deadlift. The likelier reason is why they
+missed, not the extra weight. The records do not say, so we cannot prove it.
 
 **The real cost is probably much higher.** Lifters are drawn to round
 numbers: someone who made 197.5 kg is pulled to 200, someone who made 202.5 is
@@ -146,6 +155,7 @@ export OPENBLAS_NUM_THREADS=1
 .venv/bin/python pipeline/prepare.py   # one row per attempt
 .venv/bin/python pipeline/causal.py    # cost of extra weight, and its checks
 .venv/bin/python pipeline/model.py     # odds, and the 2026 test
+.venv/bin/python pipeline/stakes.py    # gaps between places, and calls after a miss
 .venv/bin/python pipeline/policy.py    # replay of 2026, and the site's data
 .venv/bin/python -m pytest
 ```

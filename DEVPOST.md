@@ -12,6 +12,9 @@ a minute to name the next weight. Too heavy and the attempt is lost. Too light
 and kilos stay on the floor. In 2015 to 2026 meets, 35% of third squats, 52% of
 third benches and 39% of third deadlifts were missed.
 
+It matters for the ranking: among lifters below first place, one in five finishes
+within 5 kg of the place above, and 45% of those had missed their last deadlift.
+
 ## What it does
 
 Enter the attempts so far. The tool shows:
@@ -38,6 +41,11 @@ public-domain OpenPowerlifting records.
 The hard part was a trap in the data. Lifters who make big jumps succeed about
 as often as those who make small ones, because they only go big on good days. A
 model trained on that says weight is almost free.
+
+The same trap shows after a miss. On bench, lifters who add weight after a missed
+second make their third 47% of the time, against 35% for those who repeat it. Taken
+as advice, that would mean loading more after every miss. More likely, they missed
+for different reasons.
 
 To find the real cost, we used the pull of round numbers. Someone who made
 197.5 kg is drawn to 200; someone who made 202.5 is not. Comparing each lifter

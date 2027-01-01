@@ -84,6 +84,7 @@ details{margin-top:14px}summary{cursor:pointer;min-height:44px;display:inline-fl
 .key .dash{width:20px;border-top:2px dashed var(--mute)}.key .dot{width:10px;height:10px;border-radius:50%}.key .sq{width:12px;height:12px;border-radius:2px}.key .tri{border:6px solid transparent;border-top:0;border-bottom:11px solid var(--aqua)}
 i.blue{background:var(--blue)}i.orange{background:var(--orange)}i.aqua{background:var(--aqua)}i.grey{background:var(--grey)}
 .bars{display:grid;gap:12px;margin:14px 0}
+.narrow{max-width:620px}h3.sub{margin-top:30px}
 .bars .r{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 10px;font-size:16px}
 .bars .r b{font-weight:600;font-variant-numeric:tabular-nums}
 .bars .t{grid-column:1/-1;height:16px;background:var(--field);border-radius:0 4px 4px 0}

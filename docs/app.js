@@ -203,6 +203,10 @@ panels("mislead", '<svg class="chart" role="img"></svg>').forEach((d, i) => {
 
 const SHAPE = { Squat: "M-5 0a5 5 0 1 0 10 0a5 5 0 1 0 -10 0Z", Bench: "M-4.5 -4.5H4.5V4.5H-4.5Z", Deadlift: "M0 -6L5.8 4.5H-5.8Z" };
 const mark = (l, x, y) => `<path transform="translate(${x} ${y})" d="${SHAPE[l]}" fill="${COLOR[l]}" stroke="var(--bg)" stroke-width="1.2"/>`;
+const G = R.stakes.place;
+$("placehead").textContent = `${pc(G.within["5"])} of lifters finish within 5 kg of the next place`;
+$("placetext").textContent = "One more made attempt, or one plate step more, can be worth a place. Share of lifters below first who finished close behind the place above:";
+$("placenote").textContent = `${G.n.toLocaleString("en-US")} results since 2015 in meets with all three lifts. A lifter entered in several divisions of a meet counts once. Of those within 5 kg, ${pc(G.near_missed)} had missed their last deadlift.`;
 const C = Object.fromEntries(R.calibration.map(c => [c.lift, c]));
 chart($("calib"), (W, H) => {
   const f = frame(W, H, [.3, 1], [.3, 1], { l: 46, r: 14, t: 24, b: 48 }), t = [.4, .6, .8, 1];
@@ -221,6 +225,11 @@ panels("policy", '<div class="bars"></div>').forEach((d, i) => {
   d.querySelector(".bars").innerHTML = barRow("Their call + 2.5 kg", B.kilos.central, 8, "grey", `${B.kilos.central.toFixed(1)} kg`, `Made ${pc(B.make.central)}`) +
     barRow("Lifters", p.actual.model_kilos, 8, "orange", `${p.actual.model_kilos.toFixed(1)} kg`, `Made ${pc(p.actual.make)}`) +
     barRow("Tool", T.kilos.central, 8, "blue", `${T.kilos.central.toFixed(1)} kg`, `Made ${pc(T.make.central)}\nPlausible range ${T.kilos.high.toFixed(1)} to ${T.kilos.low.toFixed(1)} kg`);
+});
+$("place").innerHTML = [["2.5", "2.5 kg or less"], ["5", "5 kg or less"], ["10", "10 kg or less"]].map(([k, n]) => barRow(n, G.within[k], 1, "blue", pc(G.within[k]))).join("");
+panels("miss", '<div class="bars"></div>').forEach((d, i) => {
+  const m = R.stakes.after_miss.find(x => x.lift === LIFTS[i]), n = v => `${v.toLocaleString("en-US")} attempts`;
+  d.querySelector(".bars").innerHTML = barRow("Same weight again", m.same, 1, "grey", `${pc(m.same)} made`, n(m.n_same)) + barRow("Heavier", m.heavier, 1, "orange", `${pc(m.heavier)} made`, n(m.n_heavier));
 });
 const part = l => pc((P[l].rules["call+2.5kg"].kilos.central - P[l].actual.model_kilos) / (P[l].rules.tool.kilos.central - P[l].actual.model_kilos));
 const gain = l => (P[l].rules.tool.kilos.central - P[l].actual.model_kilos).toFixed(1);
