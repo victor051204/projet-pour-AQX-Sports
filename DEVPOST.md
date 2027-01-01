@@ -20,6 +20,10 @@ Enter the attempts so far. The tool shows:
 - the chance of making every nearby weight, with a plausible range;
 - the chance of making the weight you need to win.
 
+A second tab covers training: enter a set on any of 27 exercises and get the
+weight for the next one, with a range. It applies two published studies, which we
+have not validated ourselves.
+
 It runs in a browser, with no account or installation.
 
 ## How we built it
@@ -52,7 +56,7 @@ people take bigger risks when they feel good.
 
 ## Limits
 
-The gains are estimates, since nobody observed the lifts that were not called.
+The competition gains are estimates, since nobody observed the lifts that were not called.
 The round-number comparison is imperfect: 10 of our 27 checks still show a small
 effect where there should be none, so we show a range. The tool knows nothing
 about pain, fatigue or bar speed, and it stays within 2.5% of the plan, or one

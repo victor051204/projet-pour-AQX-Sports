@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Next attempt: what to call in powerlifting</title>
-<meta name="description" content="A calculator for powerlifting coaches: odds for every weight you could call next, learned from millions of competition attempts.">
+<title>What should go on the bar next?</title>
+<meta name="description" content="A calculator for powerlifting coaches: odds for every weight you could call next, learned from millions of competition attempts. Plus a training tab for 27 exercises.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23d3202e'/%3E%3Ccircle cx='16' cy='16' r='5' fill='%23fff'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -14,10 +14,15 @@
 <body>
 <header class="wrap">
   <h1>What should go on the bar next?</h1>
-  <p>In powerlifting you get three attempts per lift and about a minute to name the next weight. Too heavy and the attempt is lost; too light and kilos stay on the floor. Enter what has happened so far.</p>
+  <div class="tabs" role="tablist" aria-label="Choose a calculator">
+    <button type="button" role="tab" id="tab-competition" aria-controls="competition" aria-selected="true">Competition</button>
+    <button type="button" role="tab" id="tab-training" aria-controls="training" aria-selected="false" tabindex="-1">Training</button>
+  </div>
 </header>
 
 <main>
+<div id="competition" role="tabpanel" aria-labelledby="tab-competition">
+<p class="wrap intro">In powerlifting you get three attempts per lift and about a minute to name the next weight. Too heavy and the attempt is lost; too light and kilos stay on the floor. Enter what has happened so far.</p>
 <section class="wrap tool" aria-label="Attempt calculator">
   <form id="form" autocomplete="off">
     <div class="examples"><span>Examples</span>
@@ -62,7 +67,7 @@
   </form>
 
   <div class="readout" aria-live="polite">
-    <p id="error" role="alert" hidden></p>
+    <p id="error" class="error" role="alert" hidden></p>
     <div id="answer">
       <p class="lead">Call for the most kilos on average</p>
       <p class="call"><b id="call"></b> <span>kg</span> <small id="lb"></small></p>
@@ -142,10 +147,84 @@
   <p>The odds come from a probit model fitted separately for each lift, attempt and last result. The cost of extra weight comes from a within-lifter instrumental-variable estimate. The second-attempt advice looks ahead to the third, and if there is no good lift yet it counts the risk of losing the whole total. Everything runs in your browser; what you type stays on your device.</p>
   <p><a href="https://github.com/victor051204/projet-pour-AQX-Sports">Code, tests and full results on GitHub</a></p>
 </section>
+</div>
+
+<div id="training" role="tabpanel" aria-labelledby="tab-training" hidden>
+<p class="wrap intro">Enter a set you just did, on any of 27 exercises. You get the weight for your next set and an estimate of your one-rep max.</p>
+<section class="wrap tool" aria-label="Training calculator">
+  <form id="tr-form" autocomplete="off">
+    <div class="examples"><span>Examples</span>
+      <button type="button" data-tr="0">Overhead press</button>
+      <button type="button" data-tr="1">Lat pulldown</button>
+      <button type="button" data-tr="2">Dumbbell curl</button>
+    </div>
+    <div><label for="tr-exercise">Exercise</label><select id="tr-exercise"></select></div>
+    <div class="grid">
+      <div><label for="tr-w">Weight lifted, kg</label><input id="tr-w" type="number" inputmode="decimal" min="5" max="500" step="any"></div>
+      <div><label for="tr-reps">Reps done</label><input id="tr-reps" type="number" inputmode="numeric" min="1" max="20" step="1"></div>
+    </div>
+    <div><label for="tr-left">How many more reps could you have done?</label><select id="tr-left"><option value="0">None, I went to failure</option><option value="1">About 1</option><option value="2">About 2</option><option value="3">About 3</option><option value="4">About 4</option></select></div>
+    <div class="grid">
+      <div><label for="tr-target">Reps you want next</label><input id="tr-target" type="number" inputmode="numeric" min="1" max="20" step="1"></div>
+      <div><label for="tr-keep">Reps to keep in reserve</label><select id="tr-keep"><option value="0">None</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></div>
+    </div>
+    <div><label for="tr-step">Smallest weight step, kg</label><select id="tr-step"><option value="0.5">0.5</option><option value="1">1</option><option value="2">2</option><option value="2.5">2.5</option><option value="5">5</option><option value="10">10</option></select></div>
+    <p class="hint">Barbell: count the bar. Dumbbells: the weight of one. Machines: the weight shown, which only compares with the same machine.</p>
+  </form>
+  <div class="readout" aria-live="polite">
+    <p id="tr-error" class="error" role="alert" hidden></p>
+    <div id="tr-answer">
+      <p class="lead" id="tr-lead"></p>
+      <p class="call"><b id="tr-call"></b> <span>kg</span> <small id="tr-lb"></small></p>
+      <p id="tr-verdict" class="verdict"></p>
+      <p id="tr-max" class="need"></p>
+    </div>
+  </div>
+  <div class="detail" id="tr-detail">
+    <div>
+      <h2>Weight for each number of reps</h2>
+      <div class="key"><span><i class="line blue"></i>Best estimate</span><span><i class="band"></i>Plausible range</span></div>
+      <svg id="tr-chart" class="chart tall" role="img" aria-label="Estimated weight for each number of reps"></svg>
+    </div>
+    <div>
+      <h2>Your options</h2>
+      <p class="hint" id="tr-other"></p>
+      <table id="tr-options"><thead><tr><th>Reps</th><th>Best estimate</th><th>Range</th></tr></thead><tbody></tbody></table>
+      <p class="hint" id="tr-note"></p>
+    </div>
+  </div>
+</section>
+<section class="wrap">
+  <h2>Where the numbers come from</h2>
+  <p>Competition records stop at three lifts, so this tab uses two published studies. We did not run our own test here, unlike in the Competition tab.</p>
+  <dl>
+    <div><dt>Lab tests give the best estimate</dt><dd>A review of 269 studies, in which about 7,000 people had their real max measured and then did as many reps as they could. It has separate curves for the bench press and leg press, and one average curve for everything else.</dd></div>
+    <div><dt>Workout logs widen the range</dt><dd>A formula fitted on 303,494 hard sets from 14,966 app users, across 388 exercises. It covers far more exercises but no max was measured, so it cannot confirm how heavy the real max is.</dd></div>
+    <div><dt>People differ</dt><dd>At the same share of their max, some people do several more reps than others. The range covers people one standard deviation either side of the average, roughly two in three.</dd></div>
+    <div><dt>Stay close to what you did</dt><dd>Going from 8 reps to 6 is a small step, and both sources nearly agree. Going from 15 reps to a one-rep max is a guess. The range shows the difference.</dd></div>
+  </dl>
+</section>
+<section class="wrap">
+  <h2>What it cannot tell you</h2>
+  <dl>
+    <div><dt>How tired you are</dt><dd>The estimate assumes you are as fresh as in the set you entered. After short rests, expect fewer reps.</dd></div>
+    <div><dt>How many reps you really had left</dt><dd>That is a feeling, and people are often off by one or more. If you did not go to failure, the range allows for one rep either way.</dd></div>
+    <div><dt>Whether it is safe</dt><dd>It knows nothing about pain or technique. Do not use the one-rep max as a target without practice and a spotter.</dd></div>
+    <div><dt>Bodyweight exercises</dt><dd>Pull-ups and dips are left out: the workout logs leave them out too, because the recorded weight misses your own.</dd></div>
+  </dl>
+</section>
+<section class="wrap">
+  <h2>Sources</h2>
+  <p>Nuzzo, Pinto, Nosaka and Steele, <a href="https://doi.org/10.1007/s40279-023-01937-7">Maximal Number of Repetitions at Percentages of the One Repetition Maximum</a>, Sports Medicine, 2024. Figures 2 to 4, CC BY 4.0.</p>
+  <p>Marzagao, <a href="https://arxiv.org/abs/2603.17495">A Weight-Dependent 1RM Prediction Equation</a>, 2026, CC BY 4.0. This is a preprint, and its author works for the fitness app that supplied the data.</p>
+</section>
+</div>
 </main>
 <div id="tip" role="status" hidden></div>
 <script src="data.js"></script>
 <script src="engine.js"></script>
 <script src="app.js"></script>
+<script src="training.js"></script>
+<script src="training-ui.js"></script>
 </body>
 </html>

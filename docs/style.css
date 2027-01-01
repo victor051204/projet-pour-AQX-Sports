@@ -13,7 +13,10 @@ h1{font-size:clamp(36px,5vw,52px);font-weight:700;margin:28px 0 8px}
 h2{font-size:clamp(28px,3.4vw,38px);font-weight:700;margin:0 0 14px}
 h3{font-size:24px;margin:0 0 8px}
 p{max-width:70ch;margin:0 0 14px}
-header p{margin-bottom:22px}
+.intro{max-width:1200px;margin-bottom:22px;padding-right:max(20px,calc(100% - 70ch))}
+.tabs{display:flex;gap:28px;border-bottom:1px solid var(--rule);margin:14px 0 20px}
+.tabs button{min-height:48px;padding:0;border:0;border-bottom:4px solid transparent;margin-bottom:-1px;background:none;color:var(--mute);font:600 19px Barlow,system-ui,sans-serif;cursor:pointer}
+.tabs [aria-selected=true]{color:var(--ink);border-color:var(--ink)}
 a{color:var(--link)}
 section.wrap:not(.tool){padding-top:64px}
 main{padding-bottom:72px}
@@ -51,7 +54,7 @@ input::placeholder{color:var(--mute);opacity:1}
 .plates{font-size:15px}
 .readout .verdict{font-size:20px;line-height:1.4;margin-top:16px;max-width:52ch}
 .readout .need{font-size:18px;line-height:1.4;margin-top:14px;padding-top:14px;border-top:2px solid #191919;max-width:58ch}
-#error{font-size:20px;font-weight:500}
+.error{font-size:20px;font-weight:500}
 .detail{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:32px;padding-top:20px}
 .detail h2{font-size:28px;margin-bottom:8px}
 
@@ -61,7 +64,7 @@ th:first-child,td:first-child{text-align:left;padding-left:0}
 th{font-weight:500;color:var(--mute);font-size:14px;vertical-align:bottom}
 tr.best td{font-weight:600;background:#ffcb1f;color:#191919}
 tr.best td:first-child{padding-left:8px}
-#options+.hint{margin-top:12px}
+table+.hint{margin-top:12px}
 .scroll{overflow-x:auto}.scroll table{min-width:520px}
 details{margin-top:14px}summary{cursor:pointer;min-height:44px;display:inline-flex;align-items:center;color:var(--link);text-decoration:underline;text-underline-offset:3px}
 

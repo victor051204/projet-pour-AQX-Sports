@@ -23,6 +23,8 @@ const path = pts => pts.map((p, i) => (i ? "L" : "M") + p[0].toFixed(1) + " " + 
 const band = (f, rows, x, lo, hi) => `<path d="${path([...rows.map(r => [f.x(x(r)), f.y(hi(r))]), ...rows.slice().reverse().map(r => [f.x(x(r)), f.y(lo(r))])])}Z" fill="var(--blue)" opacity=".22"/>`;
 const hit = (x, y, w, h, t) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="transparent" data-t="${t}"/>`;
 
+window.Charts = { chart, render, frame, axes, path, band, hit, kg };
+
 /* ---------- tooltip ---------- */
 const tip = $("tip");
 function showTip(e) {

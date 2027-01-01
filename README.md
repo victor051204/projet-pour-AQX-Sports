@@ -17,6 +17,13 @@ average. If you need a specific weight to win, it gives the chance of that too.
 There is nothing to install, and what you type stays on your device. You can also
 open `docs/index.html` from a copy of this repository.
 
+There are two tabs:
+
+- **Competition**: the next attempt on squat, bench press or deadlift. This is
+  our own analysis, described below.
+- **Training**: the weight for your next set on 27 exercises, and an estimate of
+  your one-rep max. It applies two published studies.
+
 ## What we found
 
 Based on 6.2 million second and third attempts since 2015.
@@ -72,7 +79,26 @@ weight was estimated on data up to 2024 and re-estimated on 2025 and 2026 alone.
 The direction was the same in all six cases (three lifts, second and third
 attempts), though the second bench attempt is not significant on its own.
 
-## Limits
+## The Training tab
+
+Competition records cover three lifts only, so this tab relies on published work.
+We did not validate it ourselves.
+
+- **Best estimate:** loading tables from
+  [Nuzzo et al. (2024)](https://doi.org/10.1007/s40279-023-01937-7), a review of
+  269 studies in which people's real max was measured. It has curves for the
+  bench press and leg press, and an average curve that we use for the other 25
+  exercises.
+- **Range:** people one standard deviation either side of the average, plus the
+  formula from [Marzagao (2026)](https://arxiv.org/abs/2603.17495), fitted on
+  303,494 logged sets across 388 exercises. That study is a preprint by an
+  employee of the app that supplied the data, and no max was measured.
+
+The range is narrow when the next set is close to the last one and wide when it
+is not. We assume a person stays equally enduring, compared with others, from
+one set to the next. Fatigue, pain and technique are not taken into account.
+
+## Limits of the Competition tab
 
 - **The round-number comparison is imperfect.** We checked it against 27
   outcomes it should not affect. Our first version, which pooled all lifters,
@@ -122,5 +148,8 @@ This project uses data from the OpenPowerlifting project,
 https://www.openpowerlifting.org. You may download a copy of the data at
 https://gitlab.com/openpowerlifting/opl-data. The data is in the public domain.
 No lifter names are published here.
+
+The Training tab uses figures 2 to 4 of Nuzzo et al. and the formula of Marzagao,
+both under CC BY 4.0.
 
 The code is under the [MIT licence](LICENSE).
